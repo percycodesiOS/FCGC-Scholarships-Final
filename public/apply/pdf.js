@@ -3,35 +3,20 @@
 window.FCGCPdf={async create(data,config,{blank=false,labels={},applicantPhoto=null}={}){
  data=FCGCAnswers.normalize(data);
  const {PDFDocument,StandardFonts,PDFName,rgb}=PDFLib;
- const [template,patchResponse]=await Promise.all([fetch('application.pdf?v=20261209-committee'),fetch('pdf-settings.json?v=20261209-committee')]);
+ const [template,patchResponse]=await Promise.all([fetch('application.pdf?v=20261102-2'),fetch('pdf-settings.json?v=20261104-review')]);
  if(!template.ok||!patchResponse.ok)throw new Error('The application template could not load. Your answers are still here.');
  const doc=await PDFDocument.load(await template.arrayBuffer()),form=doc.getForm();
  const font=await doc.embedFont(StandardFonts.TimesRoman),bold=await doc.embedFont(StandardFonts.TimesRomanBold);
  const fields=new Map(form.getFields().map(f=>[f.getName(),f])),overflow=[];
- const relationshipLabels={
-  club_position:'Employee position',
-  employment_start_date:'Employee start date',
-  club_parent_name:'Parent or guardian name',
-  club_parent_start_date:'Parent start date',
-  caddie_start_date:'Caddie start date',
- };
- const relationshipFields={
-  club_position:'relationship_employee',
-  employment_start_date:'relationship_employee',
-  club_parent_name:'relationship_child_of_employee',
-  club_parent_start_date:'relationship_child_of_employee',
-  caddie_start_date:'relationship_caddie',
- };
- labels={siblings_names_and_ages:'Sibling names and ages',...relationshipLabels,...labels};
  const clean=s=>String(s??'').replace(/\r\n?/g,'\n').replace(/\t/g,' ');
  function wrap(text,width,size=9){const result=[];for(const para of clean(text).split('\n')){if(!para){result.push('');continue;}let line='';for(const word of para.split(/\s+/)){if(font.widthOfTextAtSize((line?line+' ':'')+word,size)<=width){line+=(line?' ':'')+word;continue;}if(line){result.push(line);line='';}let rest=word;while(font.widthOfTextAtSize(rest,size)>width){let n=1;while(n<rest.length&&font.widthOfTextAtSize(rest.slice(0,n+1),size)<=width)n++;result.push(rest.slice(0,n));rest=rest.slice(n);}line=rest;}result.push(line);}return result;}
  function encode(text,label){try{font.encodeText(clean(text).replaceAll('\n',' '));}catch{throw new Error(`The answer for ${label} has a symbol this PDF cannot print. Replace emoji or unusual symbols and try again.`);}}
  for(const patch of await patchResponse.json()){
-  const page=doc.getPage(patch.page),value=patch.kind==='footer'?`March ${config.year}`:patch.kind==='year'?config.year+(patch.suffix||''):patch.kind==='academicYear'?`${config.year}-${Number(config.year)+1}`:patch.kind==='awardsYear'?`SCHOLARSHIP OR GRANT AWARDED FOR ${config.year}-${Number(config.year)+1}`:patch.kind==='destination'?'Complete and submit this application on the Foundation website.':`Deadline: ${config.deadline}`;
+  const page=doc.getPage(patch.page),value=patch.kind==='footer'?`March ${config.year}`:patch.kind==='year'?config.year+(patch.suffix||''):patch.kind==='academicYear'?`${config.year}-${Number(config.year)+1}`:patch.kind==='awardsYear'?`SCHOLARSHIP OR GRANT AWARDED FOR ${config.year}-${Number(config.year)+1}`:patch.kind==='photo'?'Before submitting your application, upload a digital photo of yourself in the "Upload applicant photo" section of the online form.':patch.kind==='destination'?'Complete and submit this application on the Foundation website.':`Deadline: ${config.deadline}`;
   const face=patch.bold?bold:font;encode(value,patch.kind);let size=patch.size;
   while(size>6.5&&face.widthOfTextAtSize(value,size)>patch.width)size-=.1;
   page.drawRectangle({x:patch.x,y:patch.y,width:patch.width,height:patch.height,color:rgb(1,1,1)});
-  page.drawText(value,{x:patch.x+.5,y:patch.baseline??patch.y+2,size,font:face,color:rgb(0,0,0)});
+  page.drawText(value,{x:patch.x+.5,y:patch.baseline??patch.y+2,size,font:face,color:patch.kind==='photo'?rgb(.08,.24,.2):rgb(0,0,0)});
  }
  for(const f of fields.values())if(f instanceof PDFLib.PDFTextField){
   f.removeMaxLength();f.setFontSize(9);
@@ -39,19 +24,10 @@ window.FCGCPdf={async create(data,config,{blank=false,labels={},applicantPhoto=n
  }
  // Draw the same square selection marks in every generated PDF.
  const selections=[];
- // The current form normalizes the relationship flags; old checkbox-only drafts retain any recorded roles.
- const both=data.relationship_employee===true&&data.relationship_child_of_employee===true;
- const relationshipSelected=name=>name==='relationship_both'?both:
-  data[name]===true&&!(both&&(name==='relationship_employee'||name==='relationship_child_of_employee'));
  for(const [name,f] of fields){
   if(f instanceof PDFLib.PDFCheckBox||f instanceof PDFLib.PDFRadioGroup){
    const radio=f instanceof PDFLib.PDFRadioGroup,options=radio?f.getOptions():[];
-   const relationship=name.startsWith('relationship_');
-   f.acroField.getWidgets().forEach((w,i)=>selections.push({
-    page:relationship?0:2,rect:w.getRectangle(),
-    on:relationship?relationshipSelected(name):(radio?data[name]===options[i]:data[name]===true),
-    relationship,radio
-   }));
+   f.acroField.getWidgets().forEach((w,i)=>selections.push({page:name.startsWith('relationship_')?0:2,rect:w.getRectangle(),on:radio?data[name]===options[i]:data[name]===true,radio}));
    form.removeField(f);fields.delete(name);
   }
  }
@@ -63,7 +39,6 @@ window.FCGCPdf={async create(data,config,{blank=false,labels={},applicantPhoto=n
  }
  const paired=new Set([...fields.keys()].filter(n=>n.endsWith('_continued')).map(n=>n.slice(0,-10)));
  for(const [name,value] of Object.entries(data)){
-  if(Object.hasOwn(relationshipFields,name)&&data[relationshipFields[name]]!==true)continue;
   if(name==='additional_information'||name==='signatures'||paired.has(name)||name.startsWith('annual_')||/^aid_\d_(amount|institution)$/.test(name)||name.endsWith('_typed_name')||name==='confirmation_email')continue;
   const f=fields.get(name);if(!f)continue;
   if(f instanceof PDFLib.PDFCheckBox){if(value)f.check();}
@@ -79,23 +54,7 @@ window.FCGCPdf={async create(data,config,{blank=false,labels={},applicantPhoto=n
  }
  for(const name of paired){const text=clean(data[name]);encode(text,labels[name]||name);const first=fields.get(name),second=fields.get(name+'_continued');const firstW=first.acroField.getWidgets()[0].getRectangle().width-5,secondW=second.acroField.getWidgets()[0].getRectangle().width-5;const inlineText=text.includes('\n')&&/^• /.test(text)?text.split('\n').map(l=>l.trim()).filter(Boolean).join('  '):text;const lines=wrap(inlineText,firstW);let a=lines.shift()||'',b=lines.join(' ');if(wrap(b,secondW).length>1){overflow.push(`${labels[name]||name.replaceAll('_',' ')}:${text.includes('\n')?'\n':' '}${text}`);a='See Additional Information.';b='';}first.setText(a);second.setText(b);}
  if(!blank){const totals=window.scholarship.totals(data);if(!totals)throw new Error('Check the highlighted dollar amounts.');for(const name of window.scholarship.moneyNames)setText(name,(window.scholarship.cents(data[name])/100).toFixed(2));for(const [name,value] of Object.entries(totals))setText(name,(value/100).toFixed(2));}
- const documentExplanations=[
-  ['unavailable_essay','Personal essay'],
-  ['unavailable_recommendation','Letter of recommendation'],
-  ['unavailable_school','School acceptance letter, financial aid offer or cost estimate'],
- ];
- if(data.fafsa_submitted==='Yes')documentExplanations.push(['unavailable_fafsa','FAFSA Submission Summary']);
- const supportingNotes=documentExplanations.flatMap(([name,label])=>{
-  const note=clean(data[name]).trim();
-  return note?[`${label}: ${note}`]:[];
- });
- const extra=[
-  clean(data.additional_information),
-  supportingNotes.length?['Supporting Document Explanations',...supportingNotes].join('\n'):'',
-  ...overflow,
- ].filter(Boolean).join('\n\n');
- encode(extra,'Additional Information');
- let lines=wrap(extra,430);
+ const extra=[clean(data.additional_information),...overflow].filter(Boolean).join('\n\n');let lines=wrap(extra,430);
  for(let i=1;i<=27;i++)setText(`additional_information_line_${String(i).padStart(2,'0')}`,lines.shift()||'');
  while(lines.length){const page=doc.addPage([612,792]);page.drawText('Additional Information (continued)',{x:50,y:742,size:14,font:bold});for(let y=714;lines.length&&y>54;y-=15)page.drawText(lines.shift(),{x:50,y,size:9,font});}
  const signed=[],drawnSignatures=[];
@@ -109,8 +68,8 @@ window.FCGCPdf={async create(data,config,{blank=false,labels={},applicantPhoto=n
  if(signed.length){const page=doc.getPage(3);page.drawText('Electronic signatures applied by the signers with their consent.',{x:89,y:256,size:8,font});signed.forEach((line,i)=>{let size=8;while(size>6&&font.widthOfTextAtSize(line,size)>435)size-=.25;page.drawText(line,{x:89,y:244-i*12,size,font});});}
  form.updateFieldAppearances(font);
  form.flatten();for(const page of doc.getPages())page.node.delete(PDFName.of('Annots'));doc.catalog.delete(PDFName.of('AcroForm'));
- for(const {page:pi,rect:r,on,relationship,radio} of selections){const page=doc.getPage(pi);
-  if(!relationship)page.drawRectangle({x:r.x-9,y:r.y-5,width:radio?60:r.width+15,height:r.height+9,color:rgb(1,1,1)});
+ for(const {page:pi,rect:r,on,radio} of selections){const page=doc.getPage(pi);
+  page.drawRectangle({x:r.x-9,y:r.y-5,width:radio?60:r.width+15,height:r.height+9,color:rgb(1,1,1)});
   page.drawRectangle({x:r.x+1,y:r.y+1,width:8.5,height:8.5,borderWidth:.7,borderColor:rgb(0,0,0)});
   if(on){page.drawLine({start:{x:r.x+2.3,y:r.y+5},end:{x:r.x+4.4,y:r.y+2.6},thickness:1,color:rgb(0,0,0)});page.drawLine({start:{x:r.x+4.4,y:r.y+2.6},end:{x:r.x+8.3,y:r.y+8},thickness:1,color:rgb(0,0,0)});}
  }

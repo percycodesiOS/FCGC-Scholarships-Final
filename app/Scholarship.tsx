@@ -34,27 +34,15 @@ export default function Scholarship({
       <header className="site-header">
         <a className="wordmark" href="/">
           <img src="/fcgc-crest.gif" alt="Fox Chapel Golf Club crest" />
-          <span>Fox Chapel Golf Club Scholarship Foundation, Inc.</span>
+          <span>
+            FOX CHAPEL GOLF CLUB
+            <small>SCHOLARSHIP FOUNDATION</small>
+          </span>
         </a>
         <nav aria-label="Main navigation">
-          <a href="#eligibility">
-            <span className="nav-label">
-              <span>Eligibility</span>
-              <span aria-hidden="true">Eligibility</span>
-            </span>
-          </a>
-          <a href="#prepare">
-            <span className="nav-label">
-              <span>How to apply</span>
-              <span aria-hidden="true">How to apply</span>
-            </span>
-          </a>
-          <a href="#questions">
-            <span className="nav-label">
-              <span>Questions</span>
-              <span aria-hidden="true">Questions</span>
-            </span>
-          </a>
+          <a href="#eligibility">Eligibility</a>
+          <a href="#prepare">How to apply</a>
+          <a href="#questions">Questions</a>
           <a className="nav-apply" href="#begin">
             Application guide ↗
           </a>
@@ -73,7 +61,11 @@ export default function Scholarship({
           </div>
           <div className="hero-art" aria-hidden="true">
             <div className="crest-panel">
+              <p>FOX CHAPEL</p>
               <img src="/fcgc-crest.gif" alt="" />
+              <span>GOLF CLUB</span>
+              <div className="art-rule" />
+              <small>SCHOLARSHIP FOUNDATION</small>
             </div>
             <span className="art-caption">ROOTED IN COMMUNITY. LOOKING AHEAD.</span>
           </div>
@@ -227,7 +219,11 @@ export default function Scholarship({
       </main>
       <footer className="footer">
         <div>
-          <strong>Scholarship Foundation</strong>
+          <strong>
+            Fox Chapel Golf Club
+            <br />
+            Scholarship Foundation, Inc.
+          </strong>
           <p>{footerAddress}</p>
         </div>
         <div>
