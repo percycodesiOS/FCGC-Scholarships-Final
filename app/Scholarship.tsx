@@ -34,15 +34,12 @@ export default function Scholarship({
       <header className="site-header">
         <a className="wordmark" href="/">
           <img src="/fcgc-crest.gif" alt="Fox Chapel Golf Club crest" />
-          <span>
-            FOX CHAPEL GOLF CLUB
-            <small>SCHOLARSHIP FOUNDATION</small>
-          </span>
+          <span>Fox Chapel Golf Club Scholarship Foundation, Inc.</span>
         </a>
         <nav aria-label="Main navigation">
-          <a href="#eligibility">Eligibility</a>
-          <a href="#prepare">How to apply</a>
-          <a href="#questions">Questions</a>
+          <a href="#eligibility"><span>Eligibility</span></a>
+          <a href="#prepare"><span>How to apply</span></a>
+          <a href="#questions"><span>Questions</span></a>
           <a className="nav-apply" href="#begin">
             Application guide ↗
           </a>
@@ -61,11 +58,7 @@ export default function Scholarship({
           </div>
           <div className="hero-art" aria-hidden="true">
             <div className="crest-panel">
-              <p>FOX CHAPEL</p>
               <img src="/fcgc-crest.gif" alt="" />
-              <span>GOLF CLUB</span>
-              <div className="art-rule" />
-              <small>SCHOLARSHIP FOUNDATION</small>
             </div>
             <span className="art-caption">ROOTED IN COMMUNITY. LOOKING AHEAD.</span>
           </div>
@@ -219,11 +212,7 @@ export default function Scholarship({
       </main>
       <footer className="footer">
         <div>
-          <strong>
-            Fox Chapel Golf Club
-            <br />
-            Scholarship Foundation, Inc.
-          </strong>
+          <strong>Scholarship Foundation</strong>
           <p>{footerAddress}</p>
         </div>
         <div>
