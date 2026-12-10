@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>Fox Chapel Scholarship Application</title><link rel="stylesheet" href="style.css?v=20261127-v6"><script defer src="pdf-lib.min.js"></script><script defer src="attachments.js?v=20261127-v3"></script><script defer src="answers.js?v=20261127-v2"></script><script defer src="pdf.js?v=20261127-v3"></script><script defer src="app.js?v=20261127-v9"></script></head>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>Fox Chapel Scholarship Application</title><link rel="stylesheet" href="style.css?v=20261209-v2"><script defer src="pdf-lib.min.js"></script><script defer src="attachments.js?v=20261127-v3"></script><script defer src="answers.js?v=20261209-v1"></script><script defer src="pdf.js?v=20261209-v1"></script><script defer src="app.js?v=20261209-v2"></script></head>
 <body><div class="site-bar"><a href="/">← Scholarship Foundation</a></div>
 <header class="site-hero"><p class="eyebrow">SCHOLARSHIP FOUNDATION</p><h1>Your next chapter<br>starts here.</h1><p><span data-year>2027</span> Scholarship Application</p><p class="deadline">Due <span data-deadline></span></p></header><main>
 <p id="loading" role="status">Loading the current application…</p><div id="applicationContent" hidden><section id="coverLetterGate" aria-labelledby="coverLetterTitle">
@@ -86,7 +86,7 @@ The official registration and financial information of the Fox Chapel Golf Club 
 <button id="beginApplication" type="button" class="primary" disabled>Continue to the application</button><p id="ackHint" class="hint" role="status">Scroll to the bottom of the cover letter above to unlock the acknowledgment checkboxes.</p><p class="hint">Applications must be completed on this website. You can save progress, download your completed packet for your records, and review everything before submitting. Submitted applications are final.</p>
 </section><div id="applicationWorkflow" hidden>
 <section class="intro" id="applicationIntro"><h2 id="workflowStartHeading" tabindex="-1">How to complete your application</h2>
-<p class="intro-sub">Fill out the six sections below, upload your photo and supporting documents, then review and submit.</p>
+<p class="intro-sub">Fill out the six sections below, then follow the final steps to review and submit.</p>
 <div class="autosave-box">
 <ul class="intro-bullets">
 <li><strong>Auto-saves as you type:</strong> Your answers stay saved in this browser until you submit or clear them below.</li>
@@ -124,17 +124,35 @@ The official registration and financial information of the Fox Chapel Golf Club 
 <span class="fin-step">Step 2 of 3</span>
 <h3>Upload your supporting documents</h3>
 <p class="hint">Attach all required supporting files together below (PDF, JPG, or PNG; up to 8 files, 5 MB each, 15 MB total). Every selected file is appended automatically at the back of your application packet:</p>
-<ul class="upload-doc-list">
-<li><strong>Personal Essay</strong> (1 to 2 pages)</li>
-<li><strong>Letter of Recommendation</strong> (from someone outside Fox Chapel Golf Club)</li>
-<li><strong>Financial Aid Offer or Cost of Attendance Estimate</strong> (or school acceptance letter)</li>
-<li><strong>FAFSA Submission Summary</strong> (first two pages showing Student Aid Index, if submitted)</li>
-</ul>
 <label for="supportingFiles">Select supporting documents (you may select multiple files at once)</label>
 <input type="file" id="supportingFiles" accept="application/pdf,image/jpeg,image/png,.pdf,.jpg,.jpeg,.png" multiple aria-describedby="attachmentStatus">
 <p id="attachmentStatus" role="status" class="hint">No supporting files selected.</p>
 <button id="clearAttachments" type="button" hidden>Clear selected files</button>
-<p class="hint">For a certificate-signed PDF, upload a flat printable copy and retain the signed original. Explain any unavailable documents in Section 4 or Additional Information.</p>
+<p class="hint">For a certificate-signed PDF, upload a flat printable copy and retain the signed original.</p>
+<fieldset id="requiredDocuments" class="document-checklist">
+<legend>Confirm the required documents</legend>
+<p class="hint">Check each document included in your selected files. A single file can contain more than one document. If a document is unavailable, explain why next to that item.</p>
+<div class="document-check">
+<label class="check" for="includes_essay"><input type="checkbox" id="includes_essay" data-document-confirmation><span>Personal essay (1 to 2 pages)</span></label>
+<label for="unavailable_essay" class="hint">If unavailable, explain why (personal essay)</label>
+<textarea id="unavailable_essay" name="unavailable_essay" form="application" rows="2" maxlength="2000"></textarea>
+</div>
+<div class="document-check">
+<label class="check" for="includes_recommendation"><input type="checkbox" id="includes_recommendation" data-document-confirmation><span>Letter of recommendation (from someone outside Fox Chapel Golf Club)</span></label>
+<label for="unavailable_recommendation" class="hint">If unavailable, explain why (letter of recommendation)</label>
+<textarea id="unavailable_recommendation" name="unavailable_recommendation" form="application" rows="2" maxlength="2000"></textarea>
+</div>
+<div class="document-check">
+<label class="check" for="includes_school"><input type="checkbox" id="includes_school" data-document-confirmation><span>School acceptance letter, financial aid offer or cost of attendance estimate</span></label>
+<label for="unavailable_school" class="hint">If unavailable, explain why (school document)</label>
+<textarea id="unavailable_school" name="unavailable_school" form="application" rows="2" maxlength="2000"></textarea>
+</div>
+<div class="document-check" id="fafsaDocument" hidden>
+<label class="check" for="includes_fafsa"><input type="checkbox" id="includes_fafsa" data-document-confirmation><span>FAFSA Submission Summary (first two pages showing Student Aid Index)</span></label>
+<label for="unavailable_fafsa" class="hint">If unavailable, explain why (FAFSA Submission Summary)</label>
+<textarea id="unavailable_fafsa" name="unavailable_fafsa" form="application" rows="2" maxlength="2000"></textarea>
+</div>
+</fieldset>
 </div>
 
 <div class="finish-step-card finish-submit-card">
@@ -151,6 +169,11 @@ The official registration and financial information of the Fox Chapel Golf Club 
 
 <div class="submit-divider"></div>
 <p id="reviewIdentity" class="review-identity"></p>
+<section id="reviewChecklist" class="review-checklist" aria-labelledby="reviewChecklistTitle" tabindex="-1">
+<h4 id="reviewChecklistTitle">Application checklist</h4>
+<p id="reviewReadiness" class="hint" role="status"></p>
+<ul id="unfinishedItems"></ul>
+</section>
 <div class="confirm-email-box"><label for="confirmationEmail">Confirmation email for your submission receipt</label><input id="confirmationEmail" name="confirmation_email" type="email" maxlength="240" autocomplete="email" autocorrect="off" autocapitalize="none" spellcheck="false" placeholder="you@example.com" aria-describedby="confirmationEmailHint"><p id="confirmationEmailHint" class="hint">We automatically copy your Section 1 email here, or you can enter another address where you want your confirmation receipt sent after submitting.</p></div>
 <p>Submitting to: <strong id="recipients"></strong></p>
 <label class="check"><input type="checkbox" id="submissionConsent"><span>I have reviewed my name, contact details, answers, photo, and supporting documents for accuracy. I authorize submitting this signed packet to the recipients above and understand that submitted applications cannot be edited.</span></label>
