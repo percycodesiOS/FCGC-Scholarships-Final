@@ -6,6 +6,10 @@ import { readContent } from '../../lib/store';
 import Manager from './Manager';
 
 export const dynamic = 'force-dynamic';
+export const metadata = {
+  title: 'FCGC Scholarship Admin',
+  icons: { icon: '/admin-favicon.svg' },
+};
 
 export default async function Page({
   searchParams,
