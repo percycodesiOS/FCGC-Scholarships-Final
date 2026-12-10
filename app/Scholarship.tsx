@@ -37,9 +37,24 @@ export default function Scholarship({
           <span>Fox Chapel Golf Club Scholarship Foundation, Inc.</span>
         </a>
         <nav aria-label="Main navigation">
-          <a href="#eligibility"><span>Eligibility</span></a>
-          <a href="#prepare"><span>How to apply</span></a>
-          <a href="#questions"><span>Questions</span></a>
+          <a href="#eligibility">
+            <span className="nav-label">
+              <span>Eligibility</span>
+              <span aria-hidden="true">Eligibility</span>
+            </span>
+          </a>
+          <a href="#prepare">
+            <span className="nav-label">
+              <span>How to apply</span>
+              <span aria-hidden="true">How to apply</span>
+            </span>
+          </a>
+          <a href="#questions">
+            <span className="nav-label">
+              <span>Questions</span>
+              <span aria-hidden="true">Questions</span>
+            </span>
+          </a>
           <a className="nav-apply" href="#begin">
             Application guide ↗
           </a>

@@ -41,13 +41,23 @@
   font-weight: 500;
   line-height: 1.4;
 }
-.site-header nav a:not(.nav-apply) > span {
-  display: inline-block;
+.site-header nav .nav-label {
+  display: inline-grid;
+}
+.site-header nav .nav-label > span {
+  grid-area: 1 / 1;
+  justify-self: start;
+}
+.site-header nav .nav-label > [aria-hidden="true"] {
+  /* Reserve the width of the bold label before hover or focus. */
+  visibility: hidden;
+  font-weight: 700;
+}
+.site-header nav .nav-label > span:first-child {
   transition: transform 140ms ease;
 }
-.site-header nav a:not(.nav-apply):is(:hover, :focus-visible) > span {
-  /* Emphasize the label without changing its width or moving the link's hit area. */
-  text-shadow: 0.015em 0 currentColor, -0.015em 0 currentColor;
+.site-header nav a:is(:hover, :focus-visible) .nav-label > span:first-child {
+  font-weight: 700;
   transform: translateY(-1px);
 }
 .site-header nav a:not(.nav-apply):focus-visible {
@@ -55,10 +65,10 @@
   outline-offset: 4px;
 }
 @media (prefers-reduced-motion: reduce) {
-  .site-header nav a:not(.nav-apply) > span {
+  .site-header nav .nav-label > span:first-child {
     transition: none;
   }
-  .site-header nav a:not(.nav-apply):is(:hover, :focus-visible) > span {
+  .site-header nav a:is(:hover, :focus-visible) .nav-label > span:first-child {
     transform: none;
   }
 }
