@@ -1,8 +1,14 @@
 'use strict';
 // Keep saved progress compatible when presentation fields are consolidated.
-window.FCGCAnswers={normalize(answers){
+// Also shared by the form (required areas, in page order) and the printed PDF (print copy).
+(function(){
+const text=value=>typeof value==='string'?value.trim():'';
+const CHOICES=['employee','child','both','caddie'];
+const BRANCHES={employee:['club_position','employment_start_date'],child:['club_parent_name','club_parent_start_date'],both:['club_position','employment_start_date','club_parent_name','club_parent_start_date'],caddie:['caddie_start_date']};
+const BRANCH_FIELDS=['club_position','employment_start_date','club_parent_name','club_parent_start_date','caddie_start_date'];
+const LIST_FIELDS=['high_school_activities','honors_awards','interests_hobbies','volunteer_activities','post_school_clubs','other_community_involvement','test_scores','work_jobs','post_school_work_jobs','siblings_names_and_ages'];
+function normalize(answers){
  const data={...answers};
- const text=value=>typeof value==='string'?value.trim():'';
  const area=text(data.phone_area_code),phone=text(data.phone_number);
  if(area){
   const digits=phone.replace(/\D/g,''),areaDigits=area.replace(/\D/g,'');
@@ -17,5 +23,103 @@ window.FCGCAnswers={normalize(answers){
  delete data.birth_day;
  delete data.birth_month;
  delete data.birth_year;
+ // Club relationship: December 9 drafts carry club_relationship; older drafts carry three checkboxes.
+ // Only an unambiguous old selection becomes a choice. An ambiguous one stays unset and keeps its flags exactly as saved.
+ if(CHOICES.includes(data.club_relationship)){
+  data.relationship_employee=data.club_relationship==='employee'||data.club_relationship==='both';
+  data.relationship_child_of_employee=data.club_relationship==='child'||data.club_relationship==='both';
+  data.relationship_caddie=data.club_relationship==='caddie';
+ }else{
+  const employee=data.relationship_employee===true,child=data.relationship_child_of_employee===true,caddie=data.relationship_caddie===true;
+  const choice=caddie?(employee||child?'':'caddie'):employee&&child?'both':employee?'employee':child?'child':'';
+  if(choice)data.club_relationship=choice;
+  else if(data.club_relationship!==undefined)data.club_relationship='';
+ }
  return data;
-}};
+}
+const relationship=d=>text(d.club_relationship);
+const TERM_FIELDS=[],AID_FIELDS=[];
+for(let i=1;i<=6;i++)for(const key of ['school','gpa','major'])TERM_FIELDS.push(`term_${i}_${key}`);
+for(let i=1;i<=5;i++)for(const key of ['name','institution','amount'])AID_FIELDS.push(`aid_${i}_${key}`);
+const allEmpty=(d,fields)=>fields.every(name=>!text(d[name]));
+const TERM_SCHOOLS=[1,2,3,4,5,6].map(i=>`term_${i}_school`);
+// One explanation covers the whole post-high-school block for a student who has not started college yet (no term names a school).
+// A stray GPA or major typed without a school does not bring the three post-high-school questions back.
+const postHighSchool=d=>!(text(d.na__post_high_school_education)&&allEmpty(d,TERM_SCHOOLS));
+const A=(id,section,label,o={})=>{const fields=o.fields||[id],item={id,section,label,fields,printField:o.printField||fields[0],na:!!o.na,kind:o.kind||'text'};if(o.when)item.when=o.when;return item;};
+// Required areas in page order. na: the area offers "Doesn't apply to me" with a short explanation saved as na__<id>.
+const AREAS=[
+ A('applicant_name',1,'Name',{kind:'name'}),
+ A('application_date',1,'Date'),
+ A('home_address',1,'Home address'),
+ A('home_city_state_zip',1,'City, state and ZIP',{kind:'multi',fields:['home_city','home_state','home_zip']}),
+ A('email',1,'Email',{kind:'email'}),
+ A('phone_number',1,'Phone number',{kind:'phone'}),
+ A('age',1,'Age',{kind:'age'}),
+ A('birth_date',1,'Birth date'),
+ A('club_relationship',1,'Club relationship',{kind:'radio'}),
+ A('club_position',1,'Your position at the Club',{when:d=>['employee','both'].includes(relationship(d))}),
+ A('employment_start_date',1,'Your start date',{when:d=>['employee','both'].includes(relationship(d))}),
+ A('club_parent_name',1,'Parent or guardian at the Club',{when:d=>['child','both'].includes(relationship(d))}),
+ A('club_parent_start_date',1,'Their start date',{when:d=>['child','both'].includes(relationship(d))}),
+ A('caddie_start_date',1,'Caddie start date',{when:d=>relationship(d)==='caddie'}),
+ A('parent_guardian_names',2,'Parent or guardian names',{na:true}),
+ A('parent_guardian_address',2,'Parent or guardian address',{na:true,kind:'multi',fields:['parent_guardian_street','parent_guardian_city','parent_guardian_state','parent_guardian_zip']}),
+ A('mother',2,"Mother's employer and occupation",{na:true,kind:'multi',fields:['mother_employer','mother_occupation']}),
+ A('father',2,"Father's employer and occupation",{na:true,kind:'multi',fields:['father_employer','father_occupation']}),
+ A('siblings_names_and_ages',2,'Brothers and sisters',{na:true,kind:'list'}),
+ A('high_school',3,'High school',{na:true}),
+ A('high_school_gpa',3,'GPA',{na:true}),
+ A('high_school_graduation',3,'Graduation date',{na:true}),
+ A('high_school_activities',3,'High school activities',{na:true,kind:'list'}),
+ A('honors_awards',3,'Honors / awards',{na:true,kind:'list'}),
+ A('test_scores',3,'Test scores',{na:true,kind:'tests'}),
+ A('interests_hobbies',3,'Interests / hobbies',{na:true,kind:'list'}),
+ A('work_jobs',3,'Work / jobs',{na:true,kind:'jobs'}),
+ A('volunteer_activities',3,'Volunteer activities',{na:true,kind:'list'}),
+ A('fall_2027_school',3,'School for fall'),
+ A('course_of_study',3,'Course of study'),
+ A('post_high_school_education',3,'Post high school education',{na:true,kind:'terms',fields:TERM_FIELDS,printField:'term_1_school'}),
+ A('post_school_clubs',3,'Post high school clubs',{na:true,kind:'list',when:postHighSchool}),
+ A('other_community_involvement',3,'Other community involvement',{na:true,kind:'list',when:postHighSchool}),
+ A('post_school_work_jobs',3,'Post high school work / jobs',{na:true,kind:'jobs',when:postHighSchool}),
+ A('costs',4,'Cost of attendance',{kind:'money',fields:['annual_tuition','annual_room_board','annual_miscellaneous']}),
+ A('fafsa_submitted',4,'FAFSA question',{kind:'radio'}),
+ A('student_aid_index',4,'Student Aid Index',{na:true,when:d=>d.fafsa_submitted==='Yes'}),
+ A('no_fafsa_explanation',4,'FAFSA explanation',{when:d=>d.fafsa_submitted==='No'}),
+ A('school_aid_applied',4,'School aid question',{kind:'radio'}),
+ A('school_aid_explanation',4,'School aid explanation',{when:d=>d.school_aid_applied==='No'}),
+ A('gift_aid',4,'Confirmed grants and scholarships',{na:true,kind:'aid',fields:AID_FIELDS,printField:'aid_1_name'}),
+ A('reference_name',5,'Reference name'),
+ A('reference_relationship',5,'Reference relationship')
+];
+// Whether an area is answered without its "Doesn't apply to me" note (the same rules the form checks).
+const amount=value=>{const n=Number(text(value).replace(/^\$/,'').replace(/,/g,''));return Number.isFinite(n)?n:0;};
+function answered(area,d){
+ switch(area.kind){
+  case 'tests':{const st=d._structured_test_scores;if(st&&typeof st==='object')return !!(text(st.act)||text(st.sat)||Array.isArray(st.others)&&st.others.some(o=>o&&text(o.name)&&text(o.score)));return !!text(d.test_scores);}
+  case 'jobs':{const rows=d[`_structured_${area.id}`];if(Array.isArray(rows))return rows.some(r=>r&&['employer','position','start','end'].every(key=>text(r[key])));return !!text(d[area.id]);}
+  case 'terms':return !allEmpty(d,TERM_SCHOOLS);
+  case 'aid':{for(let i=1;i<=5;i++)if(text(d[`aid_${i}_name`])&&text(d[`aid_${i}_institution`])&&amount(d[`aid_${i}_amount`])>0)return true;return false;}
+  default:return !area.fields.some(name=>!text(d[name]));
+ }
+}
+// A new object for printing: hidden relationship branches are blanked and "Doesn't apply to me" explanations are placed.
+// Whenever an area counts as complete only because of its explanation, the explanation prints: in the print field when it is empty,
+// otherwise in the area's first empty field (for example City beside a PO box street), otherwise on its own line after the answer.
+function forPrint(data){
+ const d=normalize(data&&typeof data==='object'?data:{});
+ const keep=BRANCHES[relationship(d)];
+ if(keep)for(const name of BRANCH_FIELDS)if(!keep.includes(name))d[name]='';
+ const base={...d};
+ for(const area of AREAS){
+  if(!area.na||(area.when&&!area.when(base)))continue;
+  const why=text(base[`na__${area.id}`]);
+  if(!why||answered(area,base))continue;
+  const note=`N/A: ${why}`,slot=[area.printField,...area.fields].find(name=>!text(base[name]));
+  if(slot)d[slot]=note;else d[area.printField]=`${d[area.printField]}\n${note}`;
+ }
+ return d;
+}
+window.FCGCAnswers={normalize,forPrint,AREAS,LIST_FIELDS,BRANCHES};
+})();

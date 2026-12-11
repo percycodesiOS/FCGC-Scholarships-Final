@@ -1,0 +1,78 @@
+/* Final steps uploads: one row per required document, photo status, and the photo crop window. Rows are built by attachments.js. */
+.doc-slots{display:flex;flex-direction:column;gap:10px}
+.doc-slot{min-width:0;padding:12px 14px;background:#fff;border:1px solid #dde5df;border-radius:6px;transition:border-color .15s}
+.doc-slot.is-done{border-color:#b9d3c0;box-shadow:inset 3px 0 0 #2f7a52}
+.doc-slot.has-error{border-color:#e3b5b0;box-shadow:inset 3px 0 0 #b32020}
+.doc-slot-main{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px}
+.doc-slot-text{flex:1 1 260px;min-width:0;display:flex;flex-direction:column;gap:2px}
+.doc-slot-label{font-size:0.96875rem;font-weight:650;line-height:1.4;color:#182f27;overflow-wrap:anywhere}
+.doc-slot-sub{font-size:0.8125rem;line-height:1.45;color:#52675b;text-wrap:pretty}
+.doc-slot-action{position:relative;display:flex;align-items:center;gap:12px;flex:0 0 auto;margin-left:auto}
+.doc-slot-input{position:absolute;left:0;top:0;width:1px;height:1px;min-height:0;margin:0;padding:0;border:0;overflow:hidden;clip:rect(0,0,0,0);clip-path:inset(50%);white-space:nowrap;opacity:0}
+.doc-slot-choose{display:inline-flex;align-items:center;justify-content:center;min-height:40px;margin:0;padding:8px 14px;background:#fff;color:var(--green);border:1px solid var(--green);border-radius:8px;font-size:14px;font-weight:650;line-height:1.2;white-space:nowrap;cursor:pointer;user-select:none;-webkit-user-select:none}
+.doc-slot-choose:hover{background:#edf4ee}
+.doc-slot-input:focus+.doc-slot-choose{outline:3px solid #b38b45;outline-offset:2px}
+.doc-slot-input:disabled+.doc-slot-choose{opacity:.6;cursor:not-allowed;background:#fff}
+.doc-slot-state{display:inline-flex;align-items:center;gap:4px;font-size:14px;font-weight:700;color:#1d5c43;white-space:nowrap}
+.doc-chips{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.doc-chips li{margin:0}
+.doc-chip{display:inline-flex;align-items:center;flex-wrap:wrap;gap:0 4px;max-width:100%;min-width:0;padding:3px 6px 3px 12px;background:#edf4ee;border:1px solid #c6d4ca;border-radius:16px;font-size:13px;line-height:1.45;color:#182f27}
+.doc-chip-name{font-weight:600;min-width:0;overflow-wrap:anywhere}
+.doc-chip-meta{color:#46594f;overflow-wrap:anywhere}
+.doc-chip .doc-chip-remove{min-height:32px;margin:0 0 0 2px;padding:4px 8px;font-size:13px;font-weight:650;color:#155b47;border-radius:12px}
+.doc-chip .doc-chip-remove:hover{background:#dce9df}
+.doc-chip .doc-chip-remove:disabled{cursor:not-allowed}
+.doc-slot .doc-inside{width:fit-content;max-width:100%;min-height:36px;margin:8px 0 0;font-size:13.5px;line-height:1.45;color:#354c44;cursor:pointer}
+.doc-slot .doc-inside input{margin:0}
+.doc-slot .field-error{margin:10px 0 0}
+.doc-contact{margin:4px 0 0;font-size:13px;line-height:1.5;color:#52675b;overflow-wrap:anywhere;text-wrap:pretty}
+.doc-slots.is-disabled .doc-slot{background:#f7f8f6}
+#attachmentStatus{margin:10px 0 0}
+#attachmentStatus:empty{display:none}
+#attachmentStatus.error,#photoStatus.error{margin:10px 0 0;padding:8px 12px;font-size:14px;font-weight:600;line-height:1.45;color:#8a1c1c;background:#fdf1f0;border-left:3px solid #b32020;border-radius:2px;overflow-wrap:anywhere}
+/* Review, Download and Submit messages can name an uploaded file. A long name with no spaces wraps instead of widening a phone screen. */
+#reviewStatus,#downloadStatus,#submitStatus{overflow-wrap:anywhere}
+#photoStatus.photo-note{margin:10px 0 0;padding:8px 12px;font-size:14px;font-weight:600;line-height:1.45;color:#4a3918;background:#fdf6e3;border-left:3px solid var(--gold);border-radius:2px}
+#err-photo{margin:8px 0 0}
+/* The printed photo page shows the whole photo fitted inside its box (pdf.js scaleToFit), so the preview shows it the same way. */
+.photo-preview .photo-thumb{object-fit:contain;background:#fff}
+/* After a photo is prepared the picker is emptied (so the same file can be chosen again); its "No file chosen" text would contradict the preview. */
+#applicantPhoto.has-photo{color:transparent}
+
+/* Photo crop window (dialog#photoCropDialog, built by attachments.js) */
+#photoCropDialog{width:min(560px,calc(100vw - 24px));max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);overflow:auto}
+.crop-dialog-body{padding:24px;font:16px/1.5 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.crop-dialog-body h2{margin:0 0 6px;font-size:24px;color:var(--green)}
+#photoCropHelp{margin:0 0 14px;font-size:14px;line-height:1.5;text-wrap:pretty}
+.crop-stage{position:relative;height:min(380px,52vh);min-height:220px;overflow:hidden;background:#1b2a25;border-radius:8px;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.crop-stage.is-dragging{cursor:grabbing}
+.crop-stage:focus-visible{outline:3px solid #b38b45;outline-offset:2px}
+.crop-image{position:absolute;left:0;top:0;display:block;max-width:none;pointer-events:none;transform-origin:0 0;will-change:transform}
+.crop-frame{position:absolute;border:2px solid #fff;border-radius:2px;box-shadow:0 0 0 9999px rgba(18,43,36,.6);pointer-events:none}
+.crop-zoom{display:flex;align-items:center;gap:12px;margin:14px 0 0}
+.crop-zoom label{flex:0 0 auto;margin:0;font-size:15px}
+#photoCropZoom{flex:1 1 auto;width:auto;min-width:0;min-height:36px;margin:0;padding:0;border:0;background:transparent;accent-color:var(--green);cursor:pointer}
+#photoCropZoom:disabled{opacity:.5;cursor:default}
+.crop-actions{position:sticky;bottom:0;z-index:1;margin-top:6px;padding-top:10px;gap:10px;background:#fff}
+.crop-actions button{flex:1 1 200px}
+.crop-actions .primary{width:auto;margin:0;font-size:16px}
+@media(max-width:600px){
+  .doc-slot{padding:12px}
+  .doc-slot-action{margin-left:0}
+  .crop-dialog-body{padding:18px 16px}
+  .crop-dialog-body h2{font-size:21px}
+  .crop-stage{height:min(340px,48vh)}
+}
+@media(max-height:700px){
+  .crop-stage{height:min(300px,40vh)}
+}
+/* Phones held sideways: a shorter photo area keeps both crop buttons on screen. */
+@media(max-height:500px){
+  .crop-dialog-body{padding:12px 16px}
+  .crop-dialog-body h2{margin-bottom:2px;font-size:19px}
+  #photoCropHelp{margin-bottom:8px;font-size:13px;line-height:1.4}
+  .crop-stage{height:max(110px,calc(100vh - 230px));height:max(110px,calc(100dvh - 230px));min-height:110px}
+  .crop-zoom{margin-top:6px}
+  #photoCropZoom{min-height:30px}
+  .crop-actions{margin-top:2px;padding-top:8px}
+}

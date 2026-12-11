@@ -1,6 +1,14 @@
 import { defaults, type Content } from '../lib/content';
 import { isDeadlinePassed } from '../lib/deadline';
 
+// Homepage section links. Each carries an aria-hidden bold copy that globals.css shows on hover or keyboard
+// focus, so the visible label turns bold without changing the link's width or moving its neighbours.
+const sectionLinks = [
+  ['#eligibility', 'Eligibility'],
+  ['#prepare', 'How to apply'],
+  ['#questions', 'Questions'],
+] as const;
+
 export default function Scholarship({
   data: d,
   preview = false,
@@ -34,15 +42,19 @@ export default function Scholarship({
       <header className="site-header">
         <a className="wordmark" href="/">
           <img src="/fcgc-crest.gif" alt="Fox Chapel Golf Club crest" />
-          <span>
-            FOX CHAPEL GOLF CLUB
-            <small>SCHOLARSHIP FOUNDATION</small>
+          <span className="wordmark-name">
+            <span>Fox Chapel Golf Club</span> <span>Scholarship Foundation, Inc.</span>
           </span>
         </a>
         <nav aria-label="Main navigation">
-          <a href="#eligibility">Eligibility</a>
-          <a href="#prepare">How to apply</a>
-          <a href="#questions">Questions</a>
+          {sectionLinks.map(([href, label]) => (
+            <a key={href} href={href}>
+              <span className="nav-text">{label}</span>
+              <span className="nav-bold" aria-hidden="true">
+                {label}
+              </span>
+            </a>
+          ))}
           <a className="nav-apply" href="#begin">
             Application guide ↗
           </a>
@@ -219,11 +231,7 @@ export default function Scholarship({
       </main>
       <footer className="footer">
         <div>
-          <strong>
-            Fox Chapel Golf Club
-            <br />
-            Scholarship Foundation, Inc.
-          </strong>
+          <strong>Scholarship Foundation</strong>
           <p>{footerAddress}</p>
         </div>
         <div>

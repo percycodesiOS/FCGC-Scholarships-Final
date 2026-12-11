@@ -1,7 +1,7 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>Fox Chapel Scholarship Application</title><link rel="stylesheet" href="style.css?v=20261127-v6"><script defer src="pdf-lib.min.js"></script><script defer src="attachments.js?v=20261127-v3"></script><script defer src="answers.js?v=20261127-v2"></script><script defer src="pdf.js?v=20261127-v3"></script><script defer src="app.js?v=20261127-v9"></script></head>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>Fox Chapel Scholarship Application</title><link rel="stylesheet" href="style.css?v=20261210-1"><link rel="stylesheet" href="uploads.css?v=20261210-1"><script defer src="pdf-lib.min.js"></script><script defer src="attachments.js?v=20261210-1"></script><script defer src="answers.js?v=20261210-1"></script><script defer src="pdf.js?v=20261210-1"></script><script defer src="app.js?v=20261210-1"></script></head>
 <body><div class="site-bar"><a href="/">← Scholarship Foundation</a></div>
-<header class="site-hero"><p class="eyebrow">FOX CHAPEL GOLF CLUB · SCHOLARSHIP FOUNDATION</p><h1>Your next chapter<br>starts here.</h1><p><span data-year>2027</span> Scholarship Application</p><p class="deadline">Due <span data-deadline></span></p></header><main>
+<header class="site-hero"><p class="eyebrow">SCHOLARSHIP FOUNDATION</p><h1>Your next chapter<br>starts here.</h1><p><span data-year>2027</span> Scholarship Application</p><p class="deadline">Due <span data-deadline></span></p></header><main>
 <p id="loading" role="status">Loading the current application…</p><div id="applicationContent" hidden><section id="coverLetterGate" aria-labelledby="coverLetterTitle">
 <p class="eyebrow">BEFORE YOU BEGIN</p><h2 id="coverLetterTitle">Read the cover letter</h2>
 <div class="cover-reader-shell" id="coverReaderShell">
@@ -90,13 +90,12 @@ The official registration and financial information of the Fox Chapel Golf Club 
 <div class="autosave-box">
 <ul class="intro-bullets">
 <li><strong>Auto-saves as you type:</strong> Your answers stay saved in this browser until you submit or clear them below.</li>
-<li><strong>Coming back later:</strong> Return in this same browser and click <strong>Restore saved progress</strong> (you will only need to re-select your photo and uploaded files).</li>
+<li><strong>Coming back later:</strong> Return in this same browser and click <strong>Restore saved progress</strong>, or <strong>Restore earlier copy</strong> next to your name (you will only need to re-select your photo and uploaded files).</li>
 <li><strong>Using a shared computer?</strong> Uncheck auto-save below or click <strong>Clear saved progress</strong> when you finish.</li>
 </ul>
-<div id="restoreBanner" class="restore-banner" hidden><span id="restoreSummary">Saved progress was found in this browser.</span><button type="button" id="restoreProgress" class="primary">Restore saved progress</button></div>
-<label class="check"><input type="checkbox" id="rememberProgress" checked><span>Auto-save my progress in this browser</span></label>
-<div class="tools"><button type="button" id="forgetProgress" class="text-button">Clear saved progress</button><a id="reviewCoverLink" class="button secondary" href="cover-letter.pdf?v=20261127-f4709175" target="_blank" rel="noopener">Read or save the cover letter ↗</a></div>
-<p id="draftStatus" class="hint" role="status"></p>
+<div id="restoreBanner" class="restore-banner" hidden><div id="restoreFoundRow" class="restore-row"><span id="restoreSummary">Saved progress was found in this browser.</span><button type="button" id="restoreProgress" class="primary">Restore saved progress</button></div><div id="restoreEarlierList" class="restore-earlier" hidden><p id="restoreEarlierHeading" class="restore-earlier-heading">Other saved progress in this browser</p><ul id="restoreEarlierItems" class="restore-copies" aria-labelledby="restoreEarlierHeading"></ul></div><p id="restoreWarning" class="restore-warning" role="status"></p></div>
+<label class="check autosave-check"><input type="checkbox" id="rememberProgress" checked><span>Auto-save my progress in this browser</span></label>
+<div class="tools"><button type="button" id="forgetProgress" class="text-button" aria-describedby="draftStatus">Clear saved progress</button><p id="draftStatus" class="hint" role="status"></p><a id="reviewCoverLink" class="button secondary" href="cover-letter.pdf?v=20261127-f4709175" target="_blank" rel="noopener">Read or save the cover letter ↗</a></div>
 <details class="backup-details"><summary>Switching computers? Download or open a backup file</summary>
 <p class="hint">1. Click <strong>Download backup file</strong> to save <code>Fox-Chapel-<span data-year>2027</span>-Saved-Application.json</code> into your <strong>Downloads</strong> folder (no need to open it on your computer).<br>2. On another computer, click <strong>Open backup file</strong> and select <code>Fox-Chapel-<span data-year>2027</span>-Saved-Application.json</code> from <strong>Downloads</strong>.</p>
 <div class="tools"><button type="button" id="saveDraft">Download backup file</button><label class="button secondary" for="loadDraft">Open backup file</label><input hidden type="file" id="loadDraft" accept="application/json,.json"></div>
@@ -104,6 +103,7 @@ The official registration and financial information of the Fox Chapel Golf Club 
 </div>
 </section>
 <nav aria-label="Application sections"><a href="#applicant">1 Applicant</a><a href="#family">2 Family</a><a href="#education">3 Education</a><a href="#financial">4 Financial</a><a href="#reference">5 Reference</a><a href="#essay">6 Essay & signatures</a></nav>
+<p class="required-note">Every question needs an answer. If one doesn't apply to you, choose “Doesn't apply to me” and say why. Questions marked (optional) can be left blank.</p>
 <form id="application" autocomplete="off" novalidate></form><p id="signatureStatus" role="status"></p>
 <section id="finish" class="finish">
 <h2>Final Steps: Uploads, Review &amp; Submit</h2>
@@ -111,7 +111,8 @@ The official registration and financial information of the Fox Chapel Golf Club 
 
 <div class="finish-step-card photo-upload" id="uploadPhoto">
 <span class="fin-step">Step 1 of 3</span>
-<h3>Upload applicant photo (JPG or PNG only)</h3>
+<h3>Upload your applicant photo</h3>
+<p class="photo-instruction">Upload a clear, recent photo of yourself facing the camera, head and shoulders, JPG or PNG. Portrait (taller than wide) or square photos work best. If you choose a wide photo, you can crop it here.</p>
 <p class="hint">Uploaded separately so your portrait appears at the front of your printed packet and is also delivered as a standalone JPG image for Foundation records and publications.</p>
 <p class="hint"><strong>iPhone users:</strong> Choosing a photo directly from your iPhone Photos library converts it to JPG automatically. If you copied a <code>.heic</code> file onto a computer, export it as JPG or upload a clean screenshot (JPG or PNG).</p>
 <label for="applicantPhoto">Applicant digital photo (JPG or PNG)</label>
@@ -120,27 +121,20 @@ The official registration and financial information of the Fox Chapel Golf Club 
 <p id="photoStatus" role="status" class="hint">No applicant photo selected yet.</p>
 </div>
 
-<div class="finish-step-card" id="uploadDocuments">
+<div class="finish-step-card" id="uploadDocuments" tabindex="-1" role="group" aria-labelledby="uploadDocumentsTitle" aria-describedby="packetLimitError">
 <span class="fin-step">Step 2 of 3</span>
-<h3>Upload your supporting documents</h3>
-<p class="hint">Attach all required supporting files together below (PDF, JPG, or PNG; up to 8 files, 5 MB each, 15 MB total). Every selected file is appended automatically at the back of your application packet:</p>
-<ul class="upload-doc-list">
-<li><strong>Personal Essay</strong> (1 to 2 pages)</li>
-<li><strong>Letter of Recommendation</strong> (from someone outside Fox Chapel Golf Club)</li>
-<li><strong>Financial Aid Offer or Cost of Attendance Estimate</strong> (or school acceptance letter)</li>
-<li><strong>FAFSA Submission Summary</strong> (first two pages showing Student Aid Index, if submitted)</li>
-</ul>
-<label for="supportingFiles">Select supporting documents (you may select multiple files at once)</label>
-<input type="file" id="supportingFiles" accept="application/pdf,image/jpeg,image/png,.pdf,.jpg,.jpeg,.png" multiple aria-describedby="attachmentStatus">
-<p id="attachmentStatus" role="status" class="hint">No supporting files selected.</p>
-<button id="clearAttachments" type="button" hidden>Clear selected files</button>
-<p class="hint">For a certificate-signed PDF, upload a flat printable copy and retain the signed original. Explain any unavailable documents in Section 4 or Additional Information.</p>
+<h3 id="uploadDocumentsTitle">Upload your supporting documents</h3>
+<p class="hint">Upload each required document below (PDF, JPG or PNG; up to 8 files, 5 MB each, 15 MB total). Every file is added at the back of your application packet.</p>
+<p id="packetLimitError" class="field-error packet-limit-error" hidden></p>
+<div id="documentSlots" class="doc-slots"></div><p id="attachmentStatus" role="status" class="hint"></p>
+<p class="hint">For a certificate-signed PDF, upload a flat printable copy and retain the signed original.</p>
 </div>
 
 <div class="finish-step-card finish-submit-card">
 <span class="fin-step">Step 3 of 3</span>
 <h3>Review, Keep a Copy &amp; Submit</h3>
 <p class="hint">Preview your complete assembled packet (photo, cover letter, answers, totals, signatures, and supporting documents) before submitting. You can return to make edits or download a PDF copy for your records.</p>
+<div id="formCompleteness" class="completeness" hidden><p id="completenessTitle" class="completeness-title" aria-live="polite"></p><p id="completenessList" class="completeness-list"></p><button id="fixMyForm" type="button" class="secondary fix-my-form">Fix my form</button></div>
 <div class="tools finish-review-tools">
 <button id="reviewApplication" type="button" class="primary">Review complete packet</button>
 <button id="download" type="button" class="secondary">Download PDF copy</button>
@@ -161,7 +155,7 @@ The official registration and financial information of the Fox Chapel Golf Club 
 <p class="hint">Your answers and files stay on your device until you click Submit. Downloading a PDF copy does not submit your application.</p>
 </div>
 </section></div></div>
-</main><footer>Fox Chapel Golf Club Scholarship Foundation, Inc. · <span data-year>2027</span></footer>
+</main><footer>Scholarship Foundation · <span data-year>2027</span></footer>
 <dialog id="signatureDialog" aria-labelledby="signatureTitle"><div class="signature-dialog"><h2 id="signatureTitle">Sign your application</h2><label for="signerName">Your full name</label><input id="signerName" maxlength="160" autocomplete="name"><fieldset><legend>Choose how to sign</legend><div class="choices"><label><input type="radio" name="signatureMode" value="draw" checked>Draw my signature</label><label><input type="radio" name="signatureMode" value="type">Type my signature</label></div></fieldset><div id="drawSignature"><p class="hint">Sign with your mouse, finger or stylus in the box.</p><canvas id="signatureCanvas" width="720" height="180" aria-label="Draw your signature; choose Type my signature for a keyboard alternative"></canvas><button id="clearSignature" type="button" class="text-button">Clear drawing</button></div><div id="typedSignature" class="typed-signature" hidden></div><label class="check"><input type="checkbox" id="signatureConsent"><span>I am the person named above and agree to use this as my electronic signature on this application.</span></label><p id="signatureError" role="alert"></p><div class="tools"><button type="button" id="useSignature" class="primary">Use this signature</button><button type="button" id="cancelSignature" class="secondary">Cancel</button></div></div></dialog>
 <dialog id="applicationReviewDialog" aria-labelledby="applicationReviewTitle" aria-describedby="applicationReviewHelp"><div class="application-review-shell"><h2 id="applicationReviewTitle">Review your application</h2><p id="applicationReviewHelp">Check every page, including your cover letter and selected supporting documents. Choose Back to make changes to correct anything. Nothing is sent from this review.</p><p class="hint"><a id="reviewPdfLink" target="_blank" rel="noopener">Open the full PDF in a new tab</a> if the preview is unavailable or difficult to read.</p><iframe id="applicationReviewFrame" title="Your complete application packet"></iframe><div class="review-actions"><button id="backToApplication" type="button">Back to make changes</button><button id="continueReview" type="button" class="primary">Continue to final confirmation</button></div></div></dialog>
 <noscript><p>This application needs JavaScript to save progress, calculate totals, sign and create PDFs. Please enable JavaScript.</p></noscript></body></html>
