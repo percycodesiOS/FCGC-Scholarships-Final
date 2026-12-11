@@ -35,8 +35,9 @@
 .wordmark-name > span {
   display: inline-block;
 }
-@media (min-width: 651px) and (max-width: 719px) {
-  /* Between phone and tablet widths the full-size name would need three lines. One step smaller keeps
+@media (min-width: 651px) and (max-width: 719px), (min-width: 901px) and (max-width: 939px) {
+  /* Between phone and tablet widths, and just above 900 px where the full menu appears, the full-size
+     name would need three lines. One step smaller keeps
      FOX CHAPEL GOLF CLUB / SCHOLARSHIP FOUNDATION, INC. on two, and each half stays whole. */
   .wordmark {
     font-size: 0.875rem;
