@@ -276,7 +276,7 @@ function collectStructured(data){
   data[`_structured_${name}`]=rows;
  }
 }
-function values(){const data={};for(const el of form.elements){if(!el.name)continue;if(el.type==='checkbox')data[el.name]=el.checked;else if(el.type==='radio'){if(el.checked)data[el.name]=el.value;}else data[el.name]=el.value;}collectStructured(data);if(confirmEmailInput)data.confirmation_email=confirmEmailInput.value.trim();data.signatures=signatures;data.testApplication=false;return data;}
+function values(){const data={};for(const el of form.elements){if(!el.name)continue;if(el.type==='checkbox')data[el.name]=el.checked;else if(el.type==='radio'){if(el.checked)data[el.name]=el.value;}else data[el.name]=el.value;}collectStructured(data);for(const name of supersededExplanations())if(name in data)data[name]='';if(confirmEmailInput)data.confirmation_email=confirmEmailInput.value.trim();data.signatures=signatures;data.testApplication=false;return data;}
 function cents(value){const s=String(value??'').trim().replace(/^\$/,'');if(!s)return 0;if(!/^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{0,2})?$/.test(s)&&!/^\.\d{1,2}$/.test(s))return NaN;const [a,b='']=s.replaceAll(',','').split('.');const n=Number(a||0)*100+Number((b+'00').slice(0,2));return Number.isSafeInteger(n)&&n<=999999999999? n:NaN;}
 function totals(data){const parsed=moneyNames.map(n=>cents(data[n]));if(parsed.some(n=>!Number.isFinite(n)))return null;const a=parsed.slice(0,3).reduce((a,b)=>a+b,0);const b=parsed.slice(3).reduce((a,b)=>a+b,0);return {annual_estimated_cost:a,total_financial_aid:b,total_not_funded:Math.max(0,a-b)};}
 const usd=n=>(n/100).toLocaleString('en-US',{style:'currency',currency:'USD'});
@@ -306,6 +306,12 @@ function missingSlots(data){
  const fafsaFiled=data.fafsa_submitted==='Yes',result=attachmentsCall('missingSlots',{fafsaFiled});if(Array.isArray(result))return result;
  const legacyPicker=document.getElementById('supportingFiles');return legacyPicker?.files?.length?[]:['essay','recommendation','school',...(fafsaFiled?['fafsa']:[])];
 }
+// The explanations that stand in for a missing required document right now, for the printed packet. A row that has a file, or that no
+// longer applies, is left out even if its box still holds text.
+function documentNotes(data){const result=attachmentsCall('missingExplanations',{fafsaFiled:data.fafsa_submitted==='Yes'});return Array.isArray(result)?result:[];}
+// Explanation boxes that a document has replaced. Their text stays on the page but is left out of the saved answers, so an old explanation
+// cannot come back in place of the document when saved progress is restored.
+function supersededExplanations(){const result=attachmentsCall('supersededExplanations');return Array.isArray(result)?result:[];}
 function jobsProblem(area,na,msg){
  const group=areaContainer(area);if(!group)return null;let complete=0;
  for(const row of group.querySelectorAll('[data-job-row]')){
@@ -363,7 +369,14 @@ function coreAreaProblem(area,data,missing){
   case 'money':{for(const name of area.fields){const v=t(name);if(!v)return {msg:'Enter all three full-year costs. Use 0 for a cost that does not apply.',target:fieldEl(name)};if(!Number.isFinite(cents(v)))return {msg:MONEY_MESSAGE,target:fieldEl(name)};}return null;}
   case 'aid':return aidProblem(data,na,msg);
   case 'photo':return window.FCGCPhoto?.getPreparedPhoto?.()?null:{msg:'Add your applicant photo.'};
-  case 'doc':{if(!missing.includes(area.slot))return null;const required=['essay','recommendation','school',...(data.fafsa_submitted==='Yes'?['fafsa']:[])];return {msg:`Upload ${DOC_TEXT[area.slot]}${missing.length<required.length?', or check the box if it is inside a file you already added':''}.`};}
+  case 'doc':{if(!missing.includes(area.slot))return null;
+   // An open, empty "I can't provide this document" box gets its own message, and the student is taken to that box.
+   if(attachmentsCall('explainPending',area.slot)===true)return {msg:`Tell us why you can't provide ${DOC_TEXT[area.slot]}, or choose a file.`};
+   // The "inside a file" box is only on offer while another row has a file, so the message mentions it only then.
+   const required=['essay','recommendation','school',...(data.fafsa_submitted==='Yes'?['fafsa']:[])],offered=attachmentsCall('insideOffered',area.slot),inside=typeof offered==='boolean'?offered:missing.length<required.length;
+   // While the row offers it, the message also names the way to explain a document the student cannot provide.
+   const canExplain=attachmentsCall('explainOffered',area.slot)===true;
+   return {msg:`Upload ${DOC_TEXT[area.slot]}${inside?', or check the box if it is inside a file you already added':''}.${canExplain?` If you can't provide it, choose "I can't provide this document" and explain why.`:''}`};}
   default:return t(area.id)||na?null:{msg,target:fieldEl(area.id)};
  }
 }
@@ -1034,10 +1047,10 @@ dialog.addEventListener('close',()=>jumped({ms:0,scroll:false}));
 for(const input of document.querySelectorAll('[name="signatureMode"]'))input.onchange=()=>{signatureMode=input.value;document.getElementById('drawSignature').hidden=signatureMode!=='draw';document.getElementById('typedSignature').hidden=signatureMode!=='type';document.getElementById('typedSignature').textContent=document.getElementById('signerName').value;};
 document.getElementById('signerName').oninput=e=>{document.getElementById('typedSignature').textContent=e.target.value;};
 document.getElementById('useSignature').onclick=async()=>{const useButton=document.getElementById('useSignature');if(useButton.disabled)return;const name=document.getElementById('signerName').value.trim();if(!name||!document.getElementById('signatureConsent').checked||signatureMode==='draw'&&!drawn){document.getElementById('signatureError').textContent='Enter your full name, add your signature, and check the consent box.';return;}if(signingRole==='student'&&name.toLocaleLowerCase().replace(/\s+/g,' ')!==form.elements.applicant_name.value.trim().toLocaleLowerCase().replace(/\s+/g,' ')){document.getElementById('signatureError').textContent='Your signature name must match the applicant name in Section 1. Check both before signing.';return;}const role=signingRole,method=signatureMode;let image=null;useButton.disabled=true;try{image=method==='draw'?canvas.toDataURL('image/png'):await typedSignatureImage(name);}catch{image=null;}finally{useButton.disabled=false;}if(!dialog.open)return;signatures[role]={name,at:new Date().toISOString(),method,image};renderSignatures();changed();document.getElementById('signatureStatus').textContent='Signature added. Changes to your answers will require a new signature.';dialog.close();};
-window.scholarship={values,cents,totals,moneyNames,makePdf:data=>FCGCPdf.create(data,config,{labels,applicantPhoto:window.FCGCPhoto?.getPreparedPhoto?.()||null})};
+window.scholarship={values,cents,totals,moneyNames,makePdf:data=>FCGCPdf.create(data,config,{labels,applicantPhoto:window.FCGCPhoto?.getPreparedPhoto?.()||null,documentNotes:documentNotes(data)})};
 function checkCosts(){if(!form.checkValidity()){form.reportValidity();throw new Error('Check the highlighted field.');}const data=values(),missing=moneyNames.slice(0,3).find(n=>!String(data[n]).trim());if(missing){form.elements[missing].focus();throw new Error('Enter all three full-year costs. Use 0 for a cost that does not apply.');}return data;}
 async function preparedFiles(){if(typeof window.FCGCAttachments?.getPreparedFiles==='function')return await window.FCGCAttachments.getPreparedFiles()||[];return Array.from(document.getElementById('supportingFiles')?.files||[]);}
-async function prepare(){if(submitted&&prepared)return prepared;requireCover();ensureComplete();const data=checkCosts();if(!data.applicant_name.trim())throw new Error('Enter your full name for the personalized cover letter.');if(prepared)return prepared;const revision=answerRevision,files=await preparedFiles(),applicantPhoto=window.FCGCPhoto?.getPreparedPhoto?.()||null;validateAttachments(files);const bytes=await appendAttachments(await FCGCPdf.create(data,config,{labels,applicantPhoto}),files);if(revision!==answerRevision)throw new Error('Your answers or documents changed while the packet was preparing. Review the updated application again.');prepared={file:new File([bytes],`${year}-Fox-Chapel-Scholarship-Application.pdf`,{type:'application/pdf'}),photoFile:applicantPhoto?.file||null,id:crypto.randomUUID()};return prepared;}
+async function prepare(){if(submitted&&prepared)return prepared;requireCover();ensureComplete();const data=checkCosts();if(!data.applicant_name.trim())throw new Error('Enter your full name for the personalized cover letter.');if(prepared)return prepared;const revision=answerRevision,files=await preparedFiles(),applicantPhoto=window.FCGCPhoto?.getPreparedPhoto?.()||null;validateAttachments(files);const bytes=await appendAttachments(await FCGCPdf.create(data,config,{labels,applicantPhoto,documentNotes:documentNotes(data)}),files);if(revision!==answerRevision)throw new Error('Your answers or documents changed while the packet was preparing. Review the updated application again.');prepared={file:new File([bytes],`${year}-Fox-Chapel-Scholarship-Application.pdf`,{type:'application/pdf'}),photoFile:applicantPhoto?.file||null,id:crypto.randomUUID()};return prepared;}
 function showDownload(file){if(currentUrl)URL.revokeObjectURL(currentUrl);currentUrl=URL.createObjectURL(file);const link=document.getElementById('openPdf');link.href=currentUrl;link.download=file.name;document.getElementById('downloadReady').hidden=false;document.getElementById('sharePdf').hidden=!(navigator.canShare&&navigator.canShare({files:[file]}));return link;}
 const reviewDialog=document.getElementById('applicationReviewDialog'),reviewFrame=document.getElementById('applicationReviewFrame');
 let reviewUrl=null,reviewRequest=0;
@@ -1047,9 +1060,11 @@ document.getElementById('backToApplication').onclick=()=>{reviewDialog.close();d
 document.getElementById('continueReview').onclick=()=>{reviewDialog.close();document.getElementById('submissionConsent').focus();};
 document.getElementById('reviewApplication').onclick=async()=>{const button=document.getElementById('reviewApplication'),message=document.getElementById('reviewStatus'),request=++reviewRequest;button.disabled=true;message.textContent='Preparing your application for review…';try{if(submitted||submitting)throw new Error('This application is already being submitted or has been submitted.');document.getElementById('submissionConsent').checked=false;updateSubmitState();const packet=await prepare();if(request!==reviewRequest)return;clearReviewPreview();reviewUrl=URL.createObjectURL(packet.file);document.getElementById('reviewPdfLink').href=reviewUrl;reviewFrame.src=reviewUrl+'#view=FitH';reviewDialog.showModal();document.getElementById('backToApplication').focus();message.textContent='Review the packet, then return to make changes or continue to final confirmation.';}catch(e){message.textContent=e.message;showProblem(e,message);}finally{button.disabled=submitted||submitting;}};
 
-// Photos and documents are never part of saved progress: a change makes the packet out of date but does not rewrite the saved answers.
+// The photo and document files are never part of saved progress: a change makes the packet out of date but does not rewrite the saved answers.
 // A restore waiting to be chosen again is asked afresh, because what it would clear has changed.
-function uploadsChanged(){if(coverAcknowledged&&!submitted)invalidate();clearPacketProblem();refreshErrors();scheduleSummary();if(replaceConfirm){if(replaceConfirm.startsWith('file:')&&status.textContent===replaceNote)status.textContent='';replaceConfirm='';renderBanner();}}
+// An explanation for a missing document is different. It is a typed answer whose box sits outside the form, so its typing arrives here and
+// is handled the way the form handles any answer: signatures reset, progress saved, packet out of date.
+function uploadsChanged(e){const detail=e?.detail||{};if(detail.view){refreshErrors();scheduleSummary();return;}if(detail.explanation){if(!submitted){resetSignaturesForChange();update();changed();}return;}if(coverAcknowledged&&!submitted)invalidate();clearPacketProblem();refreshErrors();scheduleSummary();if(replaceConfirm){if(replaceConfirm.startsWith('file:')&&status.textContent===replaceNote)status.textContent='';replaceConfirm='';renderBanner();}if(detail.explanationFlipped&&!submitted){resetSignaturesForChange();update();changed();}}
 window.addEventListener('fcgc-attachments-changed',uploadsChanged);
 window.addEventListener('fcgc-photo-changed',uploadsChanged);
 document.getElementById('fixMyForm')?.addEventListener('click',()=>{if(!submitted&&!jumpToFirstGap()){const role=unsignedRole(values());if(role)focusSignature(role);}jumped();renderSummary();});
@@ -1077,7 +1092,6 @@ form.querySelectorAll('input,textarea').forEach(el=>{if(!el.hasAttribute('aria-i
 // A control linked to a required-area error stays aria-invalid until that area is complete.
 form.addEventListener('blur',e=>{const el=e.target;if(!el.matches?.('input,textarea')||el.hasAttribute('data-money'))return;touchedFields.add(el);el.setAttribute('aria-invalid',el.dataset.areaError||userInvalid(el)?'true':'false');},true);
 form.addEventListener('input',e=>{const el=e.target;if(!el.matches?.('input,textarea')||el.hasAttribute('data-money')||!touchedFields.has(el))return;el.setAttribute('aria-invalid',el.dataset.areaError||userInvalid(el)?'true':'false');});
-attachmentsCall('setContactEmail',config.contactEmail||'scholarshipfoundation@foxchapelgolfclub.com');
 document.getElementById('loading').hidden=true;document.getElementById('applicationContent').hidden=false;document.title=`${year} Fox Chapel Scholarship Application`;syncNaPanels();update();renderSignatures();
 }
 fetch('/api/application',{cache:'no-store'}).then(async r=>{if(!r.ok)throw new Error('The current application settings could not load. Please refresh this page.');return r.json();}).then(startApplication).catch(error=>{document.getElementById('loading').textContent=error.message;});

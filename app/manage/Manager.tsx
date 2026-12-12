@@ -556,7 +556,7 @@ export default function Manager({
                 </div>
 
                 <label className="editor-field">
-                  Displayed deadline wording (appears on homepage, form, and PDF)
+                  Displayed deadline wording (shown as typed on the form and PDF; the homepage writes it in the style &ldquo;Friday, June 18, 2027 at 4:30 p.m. Eastern&rdquo;)
                   <input
                     value={data.deadline}
                     maxLength={120}

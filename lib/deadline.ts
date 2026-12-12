@@ -51,6 +51,25 @@ export function isDeadlinePassed(
   return nowMs >= cutoffMs;
 }
 
+/**
+ * Wording for the homepage deadline band: "Friday, June 18, 2027 at 4:30 p.m. Eastern".
+ * Display only. It rewrites the separator before the time and the Eastern zone label of the saved deadline text, and
+ * never changes the date or the time. Text in any other shape, or with no Eastern zone label, is returned unchanged.
+ * The date and the time are each held together with non-breaking spaces, so a narrow screen can break the line only
+ * after the weekday or before "at", never in the middle of the date or the time.
+ */
+export function deadlineBandText(text: string): string {
+  const match =
+    /^(.*\b\d{4}),?\s*(?:[·•|–—-]|at\b)\s*(\d{1,2}(?::\d{2})?\s*[ap]\.?m\.?),?\s*(?:E[DS]?T|Eastern(?:\s+(?:Daylight|Standard))?(?:\s+Time)?)\.?$/i.exec(
+      text.trim(),
+    );
+  if (!match) return text;
+  const tie = (part: string) => (part.length <= 22 ? part.replace(/\s+/g, '\u00a0') : part);
+  const weekday = /^([A-Za-z]+day,)\s+(.+)$/.exec(match[1].trim());
+  const date = weekday ? `${weekday[1]} ${tie(weekday[2])}` : tie(match[1].trim());
+  return `${date} at\u00a0${tie(match[2].trim())}\u00a0Eastern`;
+}
+
 export function formatEasternDeadline(wallIso: string): string | null {
   const utcMs = easternWallTimeToUtcMs(wallIso);
   if (utcMs === null) return null;

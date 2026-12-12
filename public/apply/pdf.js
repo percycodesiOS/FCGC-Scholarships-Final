@@ -1,6 +1,6 @@
 'use strict';
 // PDF creation stays on the applicant's device. Settings are read from the live admin configuration.
-window.FCGCPdf={async create(data,config,{blank=false,labels={},applicantPhoto=null}={}){
+window.FCGCPdf={async create(data,config,{blank=false,labels={},applicantPhoto=null,documentNotes=[]}={}){
  data=typeof FCGCAnswers.forPrint==='function'?FCGCAnswers.forPrint(data):FCGCAnswers.normalize(data);
  const {PDFDocument,StandardFonts,PDFName,rgb}=PDFLib;
  const [template,patchResponse]=await Promise.all([fetch('application.pdf?v=20261102-2'),fetch('pdf-settings.json?v=20261210-1')]);
@@ -112,6 +112,12 @@ window.FCGCPdf={async create(data,config,{blank=false,labels={},applicantPhoto=n
  if(!blank){const totals=window.scholarship.totals(data);if(!totals)throw new Error('Check the highlighted dollar amounts.');for(const name of window.scholarship.moneyNames)setText(name,(window.scholarship.cents(data[name])/100).toFixed(2));for(const [name,value] of Object.entries(totals))setText(name,(value/100).toFixed(2));}
  // Wrap at the real line-field width (rect minus the same 5pt setText allows) so every line fits its field and no text is dropped.
  const aiRect=fields.get('additional_information_line_01')?.acroField.getWidgets()[0].getRectangle(),aiWidth=aiRect?aiRect.width-5:429,own=clean(data.additional_information);encode(own,labels.additional_information||'Additional Information','additional_information');
+ // A required document the applicant could not include: their explanation prints right after their own Additional Information text, on
+ // the form's existing lines and continuation pages. No field or question is added to the form. The caller sends only the rows that are
+ // complete because of an explanation; this file cannot see which rows have files.
+ const docNotes=blank?[]:(Array.isArray(documentNotes)?documentNotes:[]).map(n=>({label:one(n?.label),text:one(n?.text),field:typeof n?.field==='string'?n.field:null})).filter(n=>n.label&&n.text);
+ for(const n of docNotes)encode(n.text,`your explanation for the missing ${n.label}`,n.field);
+ if(docNotes.length)overflow.unshift({text:`Required documents not included, with the applicant's explanation:\n${docNotes.map(n=>`${n.label}: ${n.text}`).join('\n')}`,hang:true});
  let lines=[];for(const entry of [own,...overflow]){const text=typeof entry==='string'?entry:entry.text;if(!text)continue;if(lines.length)lines.push('');lines.push(...wrap(text,aiWidth,9,entry.hang?'    ':''));}
  for(let i=1;i<=27;i++)fitText(`additional_information_line_${String(i).padStart(2,'0')}`,lines.shift()||'');
  const continued=[];while(lines.length){const page=doc.addPage([612,792]);continued.push(page);page.drawText('Additional Information (continued)',{x:50,y:742,size:14,font:bold});for(let y=714;lines.length&&y>54;y-=15)page.drawText(lines.shift(),{x:50,y,size:9,font});}

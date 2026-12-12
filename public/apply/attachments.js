@@ -161,7 +161,13 @@ function packetPagesMessage(total, list) {
 async function appendAttachments(bytes, files) {
   const list = Array.from(files || []);
   validateAttachments(list);
-  if (!list.length) return bytes;
+  if (!list.length) {
+    // No documents to add, which happens when every required document was explained. The application's own pages must still fit the
+    // packet's page limit; without files, only a very long Additional Information answer can pass it.
+    const pages = (await PDFLib.PDFDocument.load(bytes)).getPageCount();
+    if (pages > MAX_PACKET_PAGES) throw new Error(`Your completed packet would have ${pages} pages, and the limit is ${MAX_PACKET_PAGES}. Shorten your answer in the Additional Information section, then try again.`);
+    return bytes;
+  }
   const { PDFDocument, PDFName } = PDFLib;
   const packet = await PDFDocument.load(bytes);
   // Documents prepared in Step 2 carry their page counts, so an over-long packet is reported with its length before it is built.
@@ -255,7 +261,8 @@ async function inspectSupportingFile(name, type, bytes) {
   return { pages: 1, packetBytes };
 }
 
-// Step 2: one row per required document. Files stay in this browser's memory and are never saved in drafts.
+// Step 2: one row per required document. Files stay in this browser's memory and are never saved in drafts. A row with no file can
+// carry the student's explanation of why the document is missing instead; that text is an answer and is saved with the other answers.
 const DOCUMENT_SLOTS = [
   { id: 'essay', label: 'Personal essay', sub: '1 to 2 pages', short: 'Personal essay' },
   { id: 'recommendation', label: 'Letter of recommendation', sub: 'From someone outside Fox Chapel Golf Club. Letters from Club personnel do not qualify.', short: 'Recommendation letter' },
@@ -263,14 +270,16 @@ const DOCUMENT_SLOTS = [
   { id: 'fafsa', label: 'FAFSA Submission Summary', sub: 'Only the first two pages, showing your Student Aid Index', short: 'FAFSA Submission Summary' },
 ];
 const DOCUMENT_SLOT_IDS = Object.freeze(DOCUMENT_SLOTS.map(slot => slot.id));
-const DEFAULT_CONTACT_EMAIL = 'scholarshipfoundation@foxchapelgolfclub.com';
+// Each row's explanation box is a form control named missing_doc_<row> and tied to the application form by its form attribute, so
+// saved progress, backup files and restore treat it like any other answer. The box on the page is the one place the text is kept.
+const EXPLAIN_MAX_LENGTH = 500;
+const explainFieldName = id => `missing_doc_${id}`;
 // insideHeld remembers an "inside a file I already added" choice that was set aside while the FAFSA row (and its files) was hidden.
-const documentState = Object.fromEntries(DOCUMENT_SLOTS.map(slot => [slot.id, { files: [], inside: false, insideHeld: false, error: '', errorKind: '' }]));
+// explainOpen is true while the student has the explanation box open with nothing typed in it yet.
+const documentState = Object.fromEntries(DOCUMENT_SLOTS.map(slot => [slot.id, { files: [], inside: false, insideHeld: false, explainOpen: false, error: '', errorKind: '' }]));
 let documentEls = {};
 let documentsRoot = null;
-let documentContactLink = null;
 let documentStatusNote = null;
-let documentContactEmail = DEFAULT_CONTACT_EMAIL;
 let fafsaRequired = false;
 let documentsDisabled = false;
 
@@ -320,10 +329,54 @@ function otherSlotsHaveFiles(id) {
   return DOCUMENT_SLOT_IDS.some(other => other !== id && slotApplies(other) && documentState[other].files.length > 0);
 }
 
+function insideCounts(id) {
+  return documentState[id].inside && otherSlotsHaveFiles(id);
+}
+
+// What the student typed to explain a missing document, read from the box itself and tidied the way the printed form tidies text, so a
+// box that holds only spaces or invisible characters does not count as an explanation.
+function explanationText(id) {
+  return String(documentEls[id]?.explain?.value || '')
+    .normalize('NFC')
+    .replace(/[\u0000-\u001f\u007f-\u009f\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]/g, ' ')
+    .replace(/(?!\u00ad)\p{Cf}/gu, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+// A document can be explained as missing only while its row has no file and is not marked as inside another file.
+function explainOffered(id) {
+  return slotApplies(id) && !documentState[id].files.length && !insideCounts(id);
+}
+
+// A file, or the "inside a file" choice, always wins over an explanation. The typed text stays in its box and counts again if the
+// file is removed, but while the document is there it is not saved with the answers (see supersededExplanations).
+function slotExplained(id) {
+  return !documentState[id].files.length && !insideCounts(id) && explanationText(id).length > 0;
+}
+
+// The rows whose explanation stands in for a document right now.
+function liveExplanationRows() {
+  return DOCUMENT_SLOT_IDS.filter(id => slotApplies(id) && slotExplained(id)).join(',');
+}
+
+// The box grows with what is typed, so the explanation shows without scrolling inside the box, also on a narrow phone. The upper
+// bound only guards against a runaway height; 500 characters stay under it at any screen width the form supports.
+function fitExplainHeight(box) {
+  if (!box.getClientRects().length) return;
+  box.style.height = 'auto';
+  box.style.height = `${Math.min(Math.max(box.scrollHeight + 2, 76), 1400)}px`;
+}
+
+// The student opened the explanation box and has not typed in it yet.
+function explainPending(id) {
+  return explainOffered(id) && documentState[id].explainOpen && !explanationText(id);
+}
+
 function slotSatisfied(id) {
   const slot = documentState[id];
   if (limitSlot() === id) return false;
-  return slot.files.length > 0 || (slot.inside && otherSlotsHaveFiles(id));
+  return slot.files.length > 0 || insideCounts(id) || slotExplained(id);
 }
 
 function slotListText(ids) {
@@ -418,8 +471,19 @@ function duplicateSlotOf(id, entry) {
   return '';
 }
 
-function announceAttachments(slot) {
-  window.dispatchEvent(new CustomEvent('fcgc-attachments-changed', { detail: { slot: slot || null } }));
+// explanation is true when the change is typing in a row's explanation box, which the form treats as an answer and not as a file change.
+// explanationFlipped is true when a file change made an explanation start or stop standing in for a document. That changes what is
+// printed on the signed form, so the form asks for the signatures again and saves the answers.
+function announceAttachments(slot, explanation = false, explanationFlipped = false) {
+  window.dispatchEvent(new CustomEvent('fcgc-attachments-changed', {
+    detail: { slot: slot || null, explanation: Boolean(explanation), explanationFlipped: Boolean(explanationFlipped) },
+  }));
+}
+
+// An empty explanation box was opened or closed. The row is missing its document either way, so nothing in the packet changed: the form
+// only refreshes its messages and its checklist, and leaves the prepared packet and the consent tick alone.
+function announceExplainView(slot) {
+  window.dispatchEvent(new CustomEvent('fcgc-attachments-changed', { detail: { slot: slot || null, view: true } }));
 }
 
 function setSlotProblem(id, message, kind) {
@@ -448,6 +512,7 @@ function addSupportingFiles(id, fileList) {
   const slot = documentState[id];
   const files = Array.from(fileList || []);
   if (!slot || !files.length || documentsDisabled || !slotApplies(id)) return;
+  const liveBefore = liveExplanationRows();
   const added = [];
   const refused = [];
   const notes = [];
@@ -488,12 +553,12 @@ function addSupportingFiles(id, fileList) {
     added.push(entry);
     entry.ready = loadSupportingEntry(id, entry, file);
   }
-  if (added.length) Object.assign(slot, { inside: false, insideHeld: false });
+  if (added.length) Object.assign(slot, { inside: false, insideHeld: false, explainOpen: false });
   setSlotProblem(id, refused.join(' '), 'file');
   const summary = added.length ? [`Added ${added.map(entry => entry.name).join(', ')} to ${slotShortLabel(id)}.`] : [];
   documentStatusNote = { text: [...summary, ...refused, ...notes].join(' '), error: refused.length > 0 };
   renderDocuments();
-  announceAttachments(id);
+  announceAttachments(id, false, liveBefore !== liveExplanationRows());
 }
 
 async function loadSupportingEntry(id, entry, file) {
@@ -523,12 +588,13 @@ async function loadSupportingEntry(id, entry, file) {
     renderDocuments();
     return;
   }
+  const liveBefore = liveExplanationRows();
   slot.files.splice(slot.files.indexOf(entry), 1);
   const cleared = normalizeInsideChoices();
   setSlotProblem(id, [slot.errorKind === 'file' ? slot.error : '', failure].filter(Boolean).join(' '), 'file');
   documentStatusNote = { text: [failure, insideClearedNote(cleared)].filter(Boolean).join(' '), error: true };
   renderDocuments();
-  announceAttachments(id);
+  announceAttachments(id, false, liveBefore !== liveExplanationRows());
 }
 
 function removeSupportingFile(id, entry) {
@@ -536,6 +602,7 @@ function removeSupportingFile(id, entry) {
   const index = slot.files.indexOf(entry);
   if (index < 0 || documentsDisabled) return;
   const hadFocus = Boolean(documentEls[id]?.chips.contains(document.activeElement));
+  const liveBefore = liveExplanationRows();
   slot.files.splice(index, 1);
   setSlotProblem(id, '', '');
   const cleared = normalizeInsideChoices();
@@ -545,21 +612,50 @@ function removeSupportingFile(id, entry) {
     const next = slot.files[Math.min(index, slot.files.length - 1)];
     (next?.chip?.querySelector('button') || documentEls[id].input).focus();
   }
-  announceAttachments(id);
+  announceAttachments(id, false, liveBefore !== liveExplanationRows());
 }
 
 function setInsideChoice(id, checked) {
   const slot = documentState[id];
   if (!slot || documentsDisabled) return;
+  const liveBefore = liveExplanationRows();
   slot.inside = Boolean(checked) && !slot.files.length && otherSlotsHaveFiles(id);
   slot.insideHeld = false;
-  if (slot.inside) setSlotProblem(id, '', '');
+  if (slot.inside) {
+    setSlotProblem(id, '', '');
+    slot.explainOpen = false;
+  }
   documentStatusNote = {
     text: slot.inside ? `${slotShortLabel(id)} is marked as inside a file you already added.` : `${slotShortLabel(id)} is no longer marked as inside another file.`,
     error: false,
   };
   renderDocuments();
-  announceAttachments(id);
+  announceAttachments(id, false, liveBefore !== liveExplanationRows());
+}
+
+// "I can't provide this document" opens the explanation box. Once something is typed the box stays open, because what the student
+// typed is never hidden or cleared for them; pressing the button again then goes back to the box.
+function toggleExplain(id) {
+  const slot = documentState[id];
+  const els = documentEls[id];
+  if (!slot || !els || documentsDisabled || !explainOffered(id)) return;
+  const hasText = Boolean(explanationText(id));
+  slot.explainOpen = hasText || !slot.explainOpen;
+  renderDocuments();
+  if (slot.explainOpen) els.explain.focus();
+  // With an explanation already typed the press changed nothing. With an empty box only the row's message changes.
+  if (!hasText) announceExplainView(id);
+}
+
+function explanationChanged(id) {
+  const slot = documentState[id];
+  if (!slot || documentsDisabled) return;
+  // The student is typing in the box, so it stays open even if they delete everything.
+  slot.explainOpen = true;
+  // Explaining a missing document replaces an "inside a file I already added" choice that was set aside while the FAFSA row was hidden.
+  if (explanationText(id)) slot.insideHeld = false;
+  renderDocuments();
+  announceAttachments(id, true);
 }
 
 function buildDocumentChip(id, entry) {
@@ -591,12 +687,20 @@ function renderDocumentSlot(id) {
   const applies = slotApplies(id);
   const satisfied = applies && slotSatisfied(id);
   const offerInside = applies && !slot.files.length && otherSlotsHaveFiles(id);
+  const offerExplain = explainOffered(id);
+  const explained = offerExplain && slotExplained(id);
+  const explainShown = offerExplain && (slot.explainOpen || explained);
   // A limit problem is more specific than a general "upload this document" message, so it is the one shown.
   const shownError = (applies && limitMessageFor(id)) || slot.error;
+  // The message for an open, empty explanation box belongs to that box. Every other message belongs to the file picker.
+  const errorOnExplain = Boolean(shownError) && explainShown && !explained && slot.errorKind === 'validation';
   els.row.hidden = !applies;
   els.row.classList.toggle('is-done', satisfied);
+  els.row.classList.toggle('is-explained', satisfied && explained);
   els.row.classList.toggle('has-error', Boolean(shownError));
   els.state.hidden = !satisfied;
+  const stateText = satisfied && explained ? ' Explained' : ' Added';
+  if (els.stateText.textContent !== stateText) els.stateText.textContent = stateText;
   const chips = slot.files.map(entry => entry.chip || (entry.chip = buildDocumentChip(id, entry)));
   for (const child of Array.from(els.chips.children)) if (!chips.includes(child)) child.remove();
   chips.forEach((chip, index) => { if (els.chips.children[index] !== chip) els.chips.insertBefore(chip, els.chips.children[index] || null); });
@@ -606,22 +710,27 @@ function renderDocumentSlot(id) {
   els.inside.checked = offerInside && slot.inside;
   els.inside.disabled = documentsDisabled;
   els.input.disabled = documentsDisabled;
+  els.explainToggle.hidden = !offerExplain;
+  els.explainToggle.disabled = documentsDisabled;
+  els.explainToggle.setAttribute('aria-expanded', String(explainShown));
+  els.explainPanel.hidden = !explainShown;
+  els.explain.disabled = documentsDisabled;
+  if (explainShown) fitExplainHeight(els.explain);
   if (els.error.textContent !== shownError) els.error.textContent = shownError;
   els.error.hidden = !shownError;
   setDescribedBy(els.input, els.state.id, satisfied);
-  setDescribedBy(els.input, els.error.id, Boolean(shownError));
-  if (shownError) els.input.setAttribute('aria-invalid', 'true');
+  setDescribedBy(els.input, els.error.id, Boolean(shownError) && !errorOnExplain);
+  if (shownError && !errorOnExplain) els.input.setAttribute('aria-invalid', 'true');
   else els.input.removeAttribute('aria-invalid');
+  setDescribedBy(els.explain, els.error.id, errorOnExplain);
+  if (errorOnExplain) els.explain.setAttribute('aria-invalid', 'true');
+  else els.explain.removeAttribute('aria-invalid');
 }
 
 function renderDocuments() {
   if (!documentsRoot) return;
   for (const id of DOCUMENT_SLOT_IDS) renderDocumentSlot(id);
   documentsRoot.classList.toggle('is-disabled', documentsDisabled);
-  if (documentContactLink) {
-    documentContactLink.href = `mailto:${documentContactEmail}`;
-    documentContactLink.textContent = documentContactEmail;
-  }
   const status = document.getElementById('attachmentStatus');
   if (!status) return;
   const included = includedSupportingEntries();
@@ -633,6 +742,8 @@ function renderDocuments() {
 }
 
 function buildDocumentSlots(root) {
+  // If the rows are ever built again, what the student typed in the explanation boxes is carried over to the new boxes.
+  const typed = Object.fromEntries(DOCUMENT_SLOT_IDS.map(id => [id, documentEls[id]?.explain?.value || '']));
   documentEls = {};
   for (const id of DOCUMENT_SLOT_IDS) for (const entry of documentState[id].files) entry.chip = null;
   const fragment = document.createDocumentFragment();
@@ -645,7 +756,8 @@ function buildDocumentSlots(root) {
     if (slot.sub) text.append(makeElement('span', { className: 'doc-slot-sub', id: `docSlotSub-${id}` }, slot.sub));
     const action = makeElement('div', { className: 'doc-slot-action' });
     const state = makeElement('span', { className: 'doc-slot-state', id: `docSlotState-${id}`, hidden: true });
-    state.append(makeElement('span', { 'aria-hidden': 'true' }, '✓'), ' Added');
+    const stateText = makeElement('span', {}, ' Added');
+    state.append(makeElement('span', { 'aria-hidden': 'true' }, '✓'), stateText);
     const input = makeElement('input', { type: 'file', id: `docFile-${id}`, className: 'doc-slot-input', accept: SUPPORTING_ACCEPT, multiple: true, 'aria-label': `Choose file for ${slot.label}`, 'aria-describedby': slot.sub ? `docSlotSub-${id}` : null });
     const choose = makeElement('label', { className: 'doc-slot-choose', for: `docFile-${id}` }, 'Choose file');
     action.append(state, input, choose);
@@ -654,21 +766,38 @@ function buildDocumentSlots(root) {
     const insideWrap = makeElement('label', { className: 'check doc-inside', hidden: true });
     const inside = makeElement('input', { type: 'checkbox', id: `docInside-${id}` });
     insideWrap.append(inside, makeElement('span', {}, 'This is inside a file I already added'));
+    // A student who cannot provide the document opens this box and says why. The cover letter's rule is that a missing document
+    // must be explained; the explanation prints in the application's Additional Information section.
+    const explainToggle = makeElement('button', {
+      type: 'button', className: 'text-button doc-explain-toggle', id: `docExplainToggle-${id}`, hidden: true,
+      'aria-expanded': 'false', 'aria-controls': `docExplainPanel-${id}`, 'aria-label': `I can't provide this document: ${slot.label}`,
+    }, "I can't provide this document");
+    const explainPanel = makeElement('div', { className: 'doc-explain-panel', id: `docExplainPanel-${id}`, hidden: true });
+    const explain = makeElement('textarea', {
+      id: `docExplain-${id}`, name: explainFieldName(id), form: 'application', className: 'doc-explain-input', rows: 3,
+      maxlength: EXPLAIN_MAX_LENGTH, autocomplete: 'off', 'aria-labelledby': `docExplainLabel-${id} docSlotLabel-${id}`,
+      'aria-describedby': `docExplainHint-${id}`,
+    });
+    explain.value = typed[id];
+    explainPanel.append(
+      makeElement('label', { for: `docExplain-${id}`, id: `docExplainLabel-${id}` }, 'Explain why this document is missing'),
+      explain,
+      makeElement('p', { className: 'doc-explain-hint', id: `docExplainHint-${id}` }, `Your explanation is printed in the Additional Information section of your application. If you add the document later, the explanation is left out. You can type up to ${EXPLAIN_MAX_LENGTH} characters.`),
+    );
     const error = document.getElementById(`err-doc_${id}`) || makeElement('p', { className: 'field-error', id: `err-doc_${id}` });
     error.hidden = true;
-    row.append(main, chips, insideWrap, error);
+    row.append(main, chips, insideWrap, explainToggle, explainPanel, error);
     input.addEventListener('change', () => {
       addSupportingFiles(id, input.files);
       input.value = '';
     });
     inside.addEventListener('change', () => setInsideChoice(id, inside.checked));
-    documentEls[id] = { row, input, state, chips, insideWrap, inside, error };
+    explainToggle.addEventListener('click', () => toggleExplain(id));
+    explain.addEventListener('input', () => explanationChanged(id));
+    documentEls[id] = { row, input, state, stateText, chips, insideWrap, inside, explainToggle, explainPanel, explain, error };
     fragment.append(row);
   }
-  const contact = makeElement('p', { className: 'doc-contact', id: 'documentContact' });
-  documentContactLink = makeElement('a', {});
-  contact.append("Can't get a required document before the deadline? Email the Scholarship Foundation at ", documentContactLink, ' before the deadline.');
-  fragment.append(contact);
+  fragment.append(makeElement('p', { className: 'doc-explain-note', id: 'documentExplainNote' }, "Can't get a required document before the deadline? Choose “I can't provide this document” in its row and explain why."));
   root.replaceChildren(fragment);
 }
 
@@ -702,13 +831,40 @@ window.FCGCAttachments = {
     const fafsaFiled = typeof options?.fafsaFiled === 'boolean' ? options.fafsaFiled : fafsaRequired;
     return DOCUMENT_SLOT_IDS.filter(id => (id !== 'fafsa' || fafsaFiled) && !slotSatisfied(id));
   },
+  // Whether the "inside a file I already added" box is on offer in a row, so a message mentions it only when it is there.
+  insideOffered(id) {
+    return Boolean(documentState[id]) && slotApplies(id) && !documentState[id].files.length && otherSlotsHaveFiles(id);
+  },
+  // True while a row's explanation box is open with nothing typed in it.
+  explainPending(id) {
+    return Boolean(documentState[id]) && explainPending(id);
+  },
+  // The explanations that stand in for a missing document right now, in row order: {slot, label, text, field}. A row with a file, a
+  // row marked as inside another file, and the FAFSA row when the FAFSA answer is not Yes are left out, even if their box holds text.
+  missingExplanations(options = {}) {
+    const fafsaFiled = typeof options?.fafsaFiled === 'boolean' ? options.fafsaFiled : fafsaRequired;
+    return DOCUMENT_SLOT_IDS
+      .filter(id => (id !== 'fafsa' || fafsaFiled) && slotExplained(id))
+      .map(id => ({ slot: id, label: slotShortLabel(id), text: explanationText(id), field: explainFieldName(id) }));
+  },
+  // Field names of the explanation boxes whose row now has a file or is marked as inside another file. The document replaced the
+  // explanation, so the form leaves that text out of the saved answers and it cannot come back when saved progress is restored.
+  // True while the row shows the "I can't provide this document" button: it has no file and is not marked as inside another file.
+  explainOffered(id) {
+    return Boolean(documentState[id]) && !documentsDisabled && explainOffered(id);
+  },
+  supersededExplanations() {
+    return DOCUMENT_SLOT_IDS.filter(id => documentState[id].files.length > 0 || insideCounts(id)).map(explainFieldName);
+  },
   focusSlot(id) {
     ensureDocumentsRendered();
     const els = documentEls[id];
     if (!els || els.row.hidden) return null;
     els.row.scrollIntoView({ block: 'center', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
-    els.input.focus({ preventScroll: true });
-    return els.input;
+    // An open, empty explanation box is what the student was in the middle of, so that is where they are taken.
+    const target = explainPending(id) && !els.explainPanel.hidden ? els.explain : els.input;
+    target.focus({ preventScroll: true });
+    return target;
   },
   setSlotError(id, message) {
     if (!documentState[id]) return;
@@ -729,7 +885,7 @@ window.FCGCAttachments = {
       // The choice is remembered and comes back if the FAFSA row returns with its files.
       const cleared = normalizeInsideChoices();
       for (const id of cleared) documentState[id].insideHeld = true;
-      if (cleared.length) documentStatusNote = { text: insideClearedNote(cleared, ', because your FAFSA file only counts when the FAFSA answer is Yes'), error: false };
+      if (cleared.length) documentStatusNote = { text: insideClearedNote(cleared, ', because your FAFSA file only counts when the FAFSA answer is Yes'), error: false, kind: 'fafsa-hidden' };
     } else {
       const restored = DOCUMENT_SLOT_IDS.filter(id => documentState[id].insideHeld && !documentState[id].files.length && otherSlotsHaveFiles(id));
       for (const id of DOCUMENT_SLOT_IDS) documentState[id].insideHeld = false;
@@ -740,22 +896,21 @@ window.FCGCAttachments = {
       const problem = supportingLimitProblem();
       if (problem) documentStatusNote = { text: `${problem} Remove a file to continue.`, error: true, kind: 'limit' };
       else if (restored.length) documentStatusNote = { text: `${slotListText(restored)} ${restored.length === 1 ? 'is' : 'are'} again marked as inside a file you already added.`, error: false };
+      // The FAFSA answer is Yes again, so a note that says a choice was cleared because the answer was not Yes no longer applies.
+      else if (documentStatusNote?.kind === 'fafsa-hidden') documentStatusNote = null;
     }
     renderDocuments();
     Promise.resolve().then(() => announceAttachments('fafsa'));
-  },
-  setContactEmail(email) {
-    const value = String(email || '').trim();
-    if (/^[^\s@,;:<>()"'?&]+@[^\s@,;:<>()"'?&]+\.[^\s@,;:<>()"'?&]+$/.test(value)) documentContactEmail = value;
-    if (ensureDocumentsRendered()) renderDocuments();
   },
   disableAll() {
     documentsDisabled = true;
     if (ensureDocumentsRendered()) renderDocuments();
   },
+  // Clears the files and row choices. Explanation text is an answer: restoring saved progress sets it, and it is left as it is here,
+  // so a restored explanation shows again in its row.
   clearAll() {
-    const hadAny = DOCUMENT_SLOT_IDS.some(id => documentState[id].files.length || documentState[id].inside);
-    for (const id of DOCUMENT_SLOT_IDS) Object.assign(documentState[id], { files: [], inside: false, insideHeld: false, error: '', errorKind: '' });
+    const hadAny = DOCUMENT_SLOT_IDS.some(id => documentState[id].files.length || documentState[id].inside || documentState[id].explainOpen);
+    for (const id of DOCUMENT_SLOT_IDS) Object.assign(documentState[id], { files: [], inside: false, insideHeld: false, explainOpen: false, error: '', errorKind: '' });
     documentStatusNote = null;
     if (ensureDocumentsRendered()) renderDocuments();
     if (hadAny) announceAttachments(null);

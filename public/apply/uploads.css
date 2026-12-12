@@ -25,7 +25,17 @@
 .doc-slot .doc-inside{width:fit-content;max-width:100%;min-height:36px;margin:8px 0 0;font-size:13.5px;line-height:1.45;color:#354c44;cursor:pointer}
 .doc-slot .doc-inside input{margin:0}
 .doc-slot .field-error{margin:10px 0 0}
-.doc-contact{margin:4px 0 0;font-size:13px;line-height:1.5;color:#52675b;overflow-wrap:anywhere;text-wrap:pretty}
+/* A missing document can be explained: a quiet text button opens a tinted box, the same pattern as "Doesn't apply to me" in the form. */
+.doc-slot .doc-explain-toggle{display:block;width:fit-content;max-width:100%;min-height:36px;margin:6px 0 0;padding:6px 0;font-size:13.5px;font-weight:650;line-height:1.45;text-align:left;text-underline-offset:2px;border-radius:2px}
+.doc-slot .doc-explain-toggle:disabled{cursor:not-allowed}
+.doc-explain-panel{margin:6px 0 0;padding:12px 14px;background:#f4f7f4;border:1px solid #d5ded8;border-left:3px solid #9dbba5;border-radius:6px}
+.doc-explain-panel label{margin:0 0 4px;font-size:0.875rem;color:#243c35}
+.doc-explain-panel textarea{display:block;min-height:76px;padding:8px 10px;line-height:1.45;resize:none;border-color:#687b70}
+.doc-explain-panel textarea:focus{outline-color:#8c6a2f}
+.doc-explain-panel textarea[aria-invalid="true"]{border-color:#b32020;background:#fff8f8}
+.doc-explain-panel textarea:disabled{background:#f7f8f6;color:#46594f}
+.doc-explain-hint{margin:6px 0 0;font-size:13px;line-height:1.45;color:#52675b;text-wrap:pretty}
+.doc-explain-note{margin:4px 0 0;font-size:13px;line-height:1.5;color:#52675b;text-wrap:pretty}
 .doc-slots.is-disabled .doc-slot{background:#f7f8f6}
 #attachmentStatus{margin:10px 0 0}
 #attachmentStatus:empty{display:none}
@@ -57,6 +67,7 @@
 .crop-actions button{flex:1 1 200px}
 .crop-actions .primary{width:auto;margin:0;font-size:16px}
 @media(max-width:600px){
+  .doc-explain-panel{padding:10px}
   .doc-slot{padding:12px}
   .doc-slot-action{margin-left:0}
   .crop-dialog-body{padding:18px 16px}

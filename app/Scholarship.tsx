@@ -1,5 +1,5 @@
 import { defaults, type Content } from '../lib/content';
-import { isDeadlinePassed } from '../lib/deadline';
+import { deadlineBandText, isDeadlinePassed } from '../lib/deadline';
 
 // Homepage section links. Each carries an aria-hidden bold copy that globals.css shows on hover or keyboard
 // focus, so the visible label turns bold without changing the link's width or moving its neighbours.
@@ -73,11 +73,12 @@ export default function Scholarship({
           </div>
           <div className="hero-art" aria-hidden="true">
             <div className="crest-panel">
-              <p>FOX CHAPEL</p>
               <img src="/fcgc-crest.gif" alt="" />
-              <span>GOLF CLUB</span>
-              <div className="art-rule" />
-              <small>SCHOLARSHIP FOUNDATION</small>
+              {/* One name in one typeface, with no rule between its halves, so the Foundation reads as its own
+                  organization. globals.css shows it in capitals and keeps each half on one line. */}
+              <p className="crest-name">
+                <span>Fox Chapel Golf Club</span> <span>Scholarship Foundation</span>
+              </p>
             </div>
             <span className="art-caption">ROOTED IN COMMUNITY. LOOKING AHEAD.</span>
           </div>
@@ -85,9 +86,10 @@ export default function Scholarship({
         <section className="deadline-bar" aria-label="Application deadline">
           <div>
             <span className="eyebrow">
-              {closed ? 'SUBMISSION STATUS · CLOSED' : 'MARK YOUR CALENDAR · SUBMISSION DEADLINE'}
+              {/* The dot stays with the first half, so a label that wraps never starts its second line with the dot. */}
+              {closed ? 'SUBMISSION STATUS · CLOSED' : 'MARK YOUR CALENDAR · SUBMISSION DEADLINE'}
             </span>
-            <h2>{d.deadline}</h2>
+            <h2>{deadlineBandText(d.deadline)}</h2>
           </div>
           <p>
             {closed

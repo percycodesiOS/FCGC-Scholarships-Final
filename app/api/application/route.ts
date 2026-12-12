@@ -49,7 +49,6 @@ export async function GET() {
       customCoverLetter,
       submissionEmail: recipients[0],
       submissionRecipients: recipients,
-      contactEmail: content.email,
       revision: content.revision,
       coverLetterVersion: coverLetterVersion(content.year),
       testModeAvailable: !!(await editorUser()),
