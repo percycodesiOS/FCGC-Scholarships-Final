@@ -190,6 +190,35 @@ test('Fetch Metadata guard blocks cross-site admin APIs while allowing OAuth & C
     },
   });
   assert.ok(sec.checkFetchMetadata(attackerPost)?.status === 403);
+
+  // Review feedback endpoint: allow same-origin framed POST, strictly block cross-site attacker POST and cross-site GET
+  const framedReviewPost = new Request('https://example.test/api/review-feedback', {
+    method: 'POST',
+    headers: {
+      Origin: 'https://example.test',
+      'Sec-Fetch-Site': 'cross-site',
+      'Sec-Fetch-Mode': 'cors',
+      'Sec-Fetch-Dest': 'empty',
+    },
+  });
+  assert.equal(sec.checkFetchMetadata(framedReviewPost), null);
+
+  const attackerReviewPost = new Request('https://example.test/api/review-feedback', {
+    method: 'POST',
+    headers: {
+      Origin: 'https://evil.example',
+      'Sec-Fetch-Site': 'cross-site',
+      'Sec-Fetch-Mode': 'cors',
+      'Sec-Fetch-Dest': 'empty',
+    },
+  });
+  assert.ok(sec.checkFetchMetadata(attackerReviewPost)?.status === 403);
+
+  const crossReviewGet = new Request('https://example.test/api/review-feedback', {
+    method: 'GET',
+    headers: { 'Sec-Fetch-Site': 'cross-site', 'Sec-Fetch-Mode': 'cors', 'Sec-Fetch-Dest': 'empty' },
+  });
+  assert.ok(sec.checkFetchMetadata(crossReviewGet)?.status === 403);
 });
 
 test('Security headers allow foxchapelgolfclub.org framing on public pages and strictly DENY framing on /manage', async () => {

@@ -6,14 +6,16 @@ import Scholarship from '../Scholarship';
 import CommitteeSheet from './CommitteeSheet';
 import EmailDelivery from './EmailDelivery';
 import NewYearWizard from './NewYearWizard';
+import ReviewFeedbackPanel from './ReviewFeedbackPanel';
 
-type TabId = 'overview' | 'edit' | 'wizard' | 'email' | 'safety';
+type TabId = 'overview' | 'edit' | 'wizard' | 'email' | 'feedback' | 'safety';
 
 const TABS: Array<{ id: TabId; label: string }> = [
   { id: 'overview', label: 'At a glance' },
   { id: 'edit', label: 'Edit website' },
   { id: 'wizard', label: 'New year wizard' },
   { id: 'email', label: 'Email & submissions' },
+  { id: 'feedback', label: 'Review feedback' },
   { id: 'safety', label: 'Committee showcase & backups' },
 ];
 
@@ -60,6 +62,7 @@ export default function Manager({
     meta: { uploadedAt: string; uploadedBy: string; filename: string; size: number } | null;
   }>({ custom: false, meta: null });
   const [coverBusy, setCoverBusy] = useState(false);
+  const [openFeedbackCount, setOpenFeedbackCount] = useState<number>(0);
 
   const confirmDialogRef = useRef<HTMLDialogElement | null>(null);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
@@ -82,10 +85,11 @@ export default function Manager({
   }, [dirty]);
 
   async function loadDashboardMetadata() {
-    const [mailRes, histRes, coverRes] = await Promise.all([
+    const [mailRes, histRes, coverRes, fbRes] = await Promise.all([
       fetch('/api/mail', { cache: 'no-store' }),
       fetch('/api/history', { cache: 'no-store' }),
       fetch('/api/cover-letter?meta=1', { cache: 'no-store' }),
+      fetch('/api/review-feedback', { cache: 'no-store' }),
     ]);
     if (mailRes.ok) {
       const m = (await mailRes.json()) as { connected?: boolean };
@@ -101,6 +105,10 @@ export default function Manager({
         meta?: { uploadedAt: string; uploadedBy: string; filename: string; size: number } | null;
       };
       setCoverMeta({ custom: !!c.custom, meta: c.meta || null });
+    }
+    if (fbRes.ok) {
+      const fb = (await fbRes.json()) as { entries?: Array<{ resolved?: boolean }> };
+      setOpenFeedbackCount((fb.entries || []).filter((e) => !e.resolved).length);
     }
   }
 
@@ -415,7 +423,9 @@ export default function Manager({
               onClick={() => setTab(item.id)}
               onKeyDown={(e) => handleTabKeyDown(e, idx)}
             >
-              {item.label}
+              {item.id === 'feedback' && openFeedbackCount > 0
+                ? `${item.label} (${openFeedbackCount})`
+                : item.label}
             </button>
           ))}
         </div>
@@ -886,6 +896,12 @@ export default function Manager({
           {tab === 'email' && (
             <div role="tabpanel" aria-labelledby="tab-email" className="v2-panel">
               <EmailDelivery onStatusChange={(s) => setMailConnected(!!s?.connected)} />
+            </div>
+          )}
+
+          {tab === 'feedback' && (
+            <div role="tabpanel" aria-labelledby="tab-feedback" className="v2-panel">
+              <ReviewFeedbackPanel onCountChange={(c) => setOpenFeedbackCount(c)} />
             </div>
           )}
 

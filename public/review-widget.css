@@ -1,0 +1,306 @@
+/* Fox Chapel Golf Club Scholarship Foundation - Committee & Counsel Review Drawer (?review=1)
+ * Strict CSP compliant: external stylesheet only, zero inline styles. */
+
+.fcgc-rv-root {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  z-index: 99990;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  color: #16241d;
+  line-height: 1.45;
+}
+
+.fcgc-rv-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  background: #143628;
+  color: #f8f5ec;
+  border: 1.5px solid #b89852;
+  border-radius: 999px;
+  padding: 11px 18px;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  box-shadow: 0 10px 28px rgba(10, 26, 19, 0.34);
+  transition: transform 0.14s ease, background-color 0.14s ease;
+}
+
+.fcgc-rv-pill:hover,
+.fcgc-rv-pill:focus-visible {
+  background: #1b4a37;
+  transform: translateY(-1px);
+  outline: 2px solid #b89852;
+  outline-offset: 2px;
+}
+
+.fcgc-rv-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  background: #d7b76e;
+  flex-shrink: 0;
+}
+
+.fcgc-rv-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #b89852;
+  color: #10241b;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.fcgc-rv-badge[hidden] {
+  display: none;
+}
+
+.fcgc-rv-drawer {
+  position: fixed;
+  right: 18px;
+  bottom: 72px;
+  width: min(410px, calc(100vw - 24px));
+  max-height: min(82vh, 690px);
+  display: flex;
+  flex-direction: column;
+  background: #fdfcf8;
+  border: 1px solid #c9bfa9;
+  border-radius: 14px;
+  box-shadow: 0 22px 54px rgba(10, 24, 17, 0.34);
+  overflow: hidden;
+}
+
+.fcgc-rv-drawer[hidden] {
+  display: none;
+}
+
+.fcgc-rv-head {
+  background: #143628;
+  color: #f8f5ec;
+  padding: 14px 16px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 2px solid #b89852;
+}
+
+.fcgc-rv-eyebrow {
+  margin: 0 0 2px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #dfc382;
+}
+
+.fcgc-rv-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.fcgc-rv-sub {
+  margin: 3px 0 0;
+  font-size: 12px;
+  color: #d6e2dc;
+}
+
+.fcgc-rv-close {
+  background: transparent;
+  color: #f8f5ec;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 8px;
+  width: 30px;
+  height: 30px;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.fcgc-rv-close:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.fcgc-rv-body {
+  padding: 14px 16px 16px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.fcgc-rv-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.fcgc-rv-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #21352b;
+}
+
+.fcgc-rv-field input,
+.fcgc-rv-field select,
+.fcgc-rv-field textarea {
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 400;
+  color: #16241d;
+  background: #ffffff;
+  border: 1px solid #c5bca7;
+  border-radius: 8px;
+  padding: 8px 10px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.fcgc-rv-field textarea {
+  resize: vertical;
+  min-height: 92px;
+}
+
+.fcgc-rv-field input:focus,
+.fcgc-rv-field select:focus,
+.fcgc-rv-field textarea:focus {
+  outline: 2px solid #143628;
+  border-color: #143628;
+}
+
+.fcgc-rv-hp {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+.fcgc-rv-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 2px;
+}
+
+.fcgc-rv-submit {
+  background: #143628;
+  color: #ffffff;
+  border: 1px solid #143628;
+  border-radius: 8px;
+  padding: 9px 16px;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.fcgc-rv-submit:hover:not(:disabled) {
+  background: #1c4c38;
+}
+
+.fcgc-rv-submit:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.fcgc-rv-exit {
+  background: transparent;
+  border: none;
+  color: #5c6a63;
+  font-size: 12px;
+  text-decoration: underline;
+  cursor: pointer;
+  padding: 4px;
+}
+
+.fcgc-rv-status {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-size: 12.5px;
+}
+
+.fcgc-rv-status[hidden] {
+  display: none;
+}
+
+.fcgc-rv-status.ok {
+  background: #e7f4ec;
+  color: #13472d;
+  border: 1px solid #b5d9c3;
+}
+
+.fcgc-rv-status.err {
+  background: #fceaea;
+  color: #7d1d1d;
+  border: 1px solid #e6b4b4;
+}
+
+.fcgc-rv-log {
+  border-top: 1px solid #e4decb;
+  padding-top: 10px;
+  margin-top: 4px;
+}
+
+.fcgc-rv-log[hidden] {
+  display: none;
+}
+
+.fcgc-rv-log h4 {
+  margin: 0 0 6px;
+  font-size: 11.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #56665e;
+}
+
+.fcgc-rv-log ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.fcgc-rv-log li {
+  background: #f5f2e8;
+  border: 1px solid #e0d8c4;
+  border-radius: 8px;
+  padding: 7px 9px;
+  font-size: 12px;
+}
+
+.fcgc-rv-log li strong {
+  display: block;
+  color: #143628;
+  font-size: 11.5px;
+}
+
+.fcgc-rv-foot {
+  background: #f4f0e4;
+  border-top: 1px solid #e2dac6;
+  padding: 8px 14px;
+  font-size: 11.5px;
+  color: #4f5e56;
+}
+
+@media print {
+  .fcgc-rv-root {
+    display: none !important;
+  }
+}

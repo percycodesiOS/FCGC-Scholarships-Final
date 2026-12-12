@@ -251,10 +251,10 @@ export function checkFetchMetadata(request: Request): Response | null {
     return null;
   }
 
-  // Permit student application submission from inside an authorized same-origin iframe
-  // (handler also enforces strict Origin === url.origin, HMAC token, and single-use nonce).
+  // Permit student application submission or committee review notes from inside an authorized same-origin iframe
+  // (handlers also enforce strict Origin === url.origin and input validation).
   if (
-    url.pathname === '/api/applications' &&
+    (url.pathname === '/api/applications' || url.pathname === '/api/review-feedback') &&
     request.method === 'POST' &&
     origin === url.origin
   ) {

@@ -5,6 +5,21 @@ const CONTENT_KEY = 'scholarship/content.json';
 const AUDIT_LOG_KEY = 'scholarship/private/audit-log.json';
 const HISTORY_PREFIX = 'scholarship/history/';
 const RECEIPTS_PREFIX = 'scholarship/private/receipts/';
+const REVIEW_FEEDBACK_PREFIX = 'scholarship/private/review-feedback/';
+
+export type ReviewFeedbackCategory = 'question' | 'edit' | 'bug' | 'approval';
+
+export type ReviewFeedbackEntry = {
+  id: string;
+  createdAt: string;
+  reviewerName: string;
+  reviewerRole: string;
+  page: string;
+  section: string;
+  category: ReviewFeedbackCategory;
+  comment: string;
+  resolved?: boolean;
+};
 
 export type AuditEntry = {
   revision: string;
@@ -184,4 +199,76 @@ export async function lookupSubmissionReceipt(reference: string): Promise<Receip
   } catch {
     return null;
   }
+}
+
+export async function saveReviewFeedback(input: {
+  reviewerName: string;
+  reviewerRole: string;
+  page: string;
+  section: string;
+  category: ReviewFeedbackCategory;
+  comment: string;
+}): Promise<ReviewFeedbackEntry> {
+  if (!env.BUCKET) throw new Error('Review feedback storage is currently unavailable.');
+  const createdAt = new Date().toISOString();
+  const stamp = createdAt.replace(/[-:.TZ]/g, '').slice(0, 14);
+  const id = `${stamp}-${crypto.randomUUID().slice(0, 8)}`;
+  const entry: ReviewFeedbackEntry = {
+    id,
+    createdAt,
+    reviewerName: input.reviewerName,
+    reviewerRole: input.reviewerRole,
+    page: input.page,
+    section: input.section,
+    category: input.category,
+    comment: input.comment,
+    resolved: false,
+  };
+  await env.BUCKET.put(`${REVIEW_FEEDBACK_PREFIX}${id}.json`, JSON.stringify(entry), {
+    httpMetadata: { contentType: 'application/json' },
+  });
+  return entry;
+}
+
+export async function listReviewFeedback(limit = 200): Promise<ReviewFeedbackEntry[]> {
+  if (!env.BUCKET) return [];
+  const listed = await env.BUCKET.list({ prefix: REVIEW_FEEDBACK_PREFIX, limit: 500 });
+  const entries: ReviewFeedbackEntry[] = [];
+  for (const obj of listed.objects) {
+    const record = await env.BUCKET.get(obj.key);
+    if (!record) continue;
+    try {
+      const parsed = await record.json<ReviewFeedbackEntry>();
+      if (parsed && typeof parsed.id === 'string' && typeof parsed.comment === 'string') {
+        entries.push(parsed);
+      }
+    } catch {
+      // Ignore malformed entries.
+    }
+  }
+  entries.sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+  return entries.slice(0, limit);
+}
+
+export async function setReviewFeedbackResolved(id: string, resolved: boolean): Promise<ReviewFeedbackEntry | null> {
+  if (!env.BUCKET || !/^[0-9a-zA-Z_-]{8,80}$/.test(id)) return null;
+  const key = `${REVIEW_FEEDBACK_PREFIX}${id}.json`;
+  const record = await env.BUCKET.get(key);
+  if (!record) return null;
+  try {
+    const parsed = await record.json<ReviewFeedbackEntry>();
+    const updated: ReviewFeedbackEntry = { ...parsed, resolved: !!resolved };
+    await env.BUCKET.put(key, JSON.stringify(updated), {
+      httpMetadata: { contentType: 'application/json' },
+    });
+    return updated;
+  } catch {
+    return null;
+  }
+}
+
+export async function deleteReviewFeedback(id: string): Promise<boolean> {
+  if (!env.BUCKET || !/^[0-9a-zA-Z_-]{8,80}$/.test(id)) return false;
+  await env.BUCKET.delete(`${REVIEW_FEEDBACK_PREFIX}${id}.json`);
+  return true;
 }
