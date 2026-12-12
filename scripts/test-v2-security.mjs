@@ -239,3 +239,113 @@ test('Content validation strips blank lines, removes wparks photoEmail requireme
   assert.equal('photoEmail' in pub, false);
   assert.equal(pub.primaryRecipient, 'scholarshipfoundation@foxchapelgolfclub.com');
 });
+
+test('ChatGPT identity headers are believed only on a ChatGPT Sites host, or on the local dev server', async () => {
+  const out = path.join(TMP, 'chatgpt-host.mts');
+  writeFileSync(out, readFileSync(path.join(ROOT, 'lib/chatgpt-host.ts'), 'utf8'), 'utf8');
+  const { chatGptIdentityAllowed } = await import(pathToFileURL(out).href);
+
+  for (const host of ['scholarships.example.chatgpt.site', 'Scholarships.Example.ChatGPT.Site', 'a.chatgpt.site:443', 'a.chatgpt.site.']) {
+    assert.equal(chatGptIdentityAllowed(host, false), true, host);
+  }
+  const refused = [
+    'scholarships.example.workers.dev',
+    'www.foxchapelgolfclub.org',
+    'chatgpt.site',
+    'evilchatgpt.site',
+    'a.chatgpt.site.evil.example',
+    'a.chatgpt.site@evil.example',
+    'evil.example/a.chatgpt.site',
+    'a b.chatgpt.site',
+    '.chatgpt.site',
+    'localhost:5173',
+    '127.0.0.1',
+    '',
+    null,
+    undefined,
+  ];
+  for (const host of refused) assert.equal(chatGptIdentityAllowed(host, false), false, String(host));
+  assert.equal(chatGptIdentityAllowed('localhost:5173', true), true);
+});
+
+test('editorUser ignores forged ChatGPT identity headers on the Worker host and accepts them only behind ChatGPT Sites', async () => {
+  const sec = await loadSecurityModule();
+  writeFileSync(path.join(TMP, 'chatgpt-host.mts'), readFileSync(path.join(ROOT, 'lib/chatgpt-host.ts'), 'utf8'), 'utf8');
+  const headersStub = 'const headers = async () => new Headers(globalThis.__fcgcTestHeaders || {});';
+  const cookiesStub =
+    'const cookies = async () => ({ get: (name) => { const value = (globalThis.__fcgcTestCookies || {})[name]; return value === undefined ? undefined : { name, value }; } });';
+  const chatSrc = readFileSync(path.join(ROOT, 'app/chatgpt-auth.ts'), 'utf8')
+    .replace('import { headers } from "next/headers";', headersStub)
+    .replace('import { redirect } from "next/navigation";', "const redirect = () => { throw new Error('redirect'); };");
+  assert.ok(!/from ["']/.test(chatSrc), 'app/chatgpt-auth.ts imports changed; update this test');
+  writeFileSync(path.join(TMP, 'chatgpt-auth.mts'), chatSrc, 'utf8');
+  const authOriginal = readFileSync(path.join(ROOT, 'lib/auth.ts'), 'utf8');
+  const cookieName = /ADMIN_COOKIE_SECURE = '([^']+)'/.exec(authOriginal)?.[1];
+  assert.ok(cookieName, 'the session cookie name in lib/auth.ts changed; update this test');
+  const authSrc = authOriginal
+    .replace("import { env } from 'cloudflare:workers';", "const env = { ADMIN_EMAILS: 'editor@example.test' };")
+    .replace("import { cookies, headers } from 'next/headers';", `${headersStub}\n${cookiesStub}`)
+    .replace("from '../app/chatgpt-auth';", "from './chatgpt-auth.mts';")
+    .replace("from './chatgpt-host';", "from './chatgpt-host.mts';")
+    .replace("from './security';", "from './security.mts';")
+    .replaceAll('import.meta.env.DEV', 'globalThis.__fcgcTestDev');
+  assert.ok(!/from '(?!\.\/[a-z-]+\.mts')/.test(authSrc) && !authSrc.includes('import.meta.env'), 'lib/auth.ts imports changed; update this test');
+  writeFileSync(path.join(TMP, 'auth.mts'), authSrc, 'utf8');
+  const { editorUser } = await import(pathToFileURL(path.join(TMP, 'auth.mts')).href);
+
+  const WORKER = 'scholarships.example.workers.dev';
+  const SITES = 'scholarships.example.chatgpt.site';
+  const identity = (email, id = 'user_test') => ({ 'oai-authenticated-user-id': id, 'oai-authenticated-user-email': email });
+  const editor = identity('editor@example.test');
+  const request = (headerSet, cookieSet = {}) => {
+    globalThis.__fcgcTestHeaders = headerSet;
+    globalThis.__fcgcTestCookies = cookieSet;
+  };
+  try {
+    globalThis.__fcgcTestDev = false;
+
+    request({ host: WORKER, ...editor });
+    assert.equal(await editorUser(), null, 'a visitor who names an editor on the Worker host must not become an editor');
+    request({ host: 'www.foxchapelgolfclub.org', ...editor });
+    assert.equal(await editorUser(), null);
+    request({ host: 'a.chatgpt.site.evil.example', ...editor });
+    assert.equal(await editorUser(), null);
+    request({ ...editor });
+    assert.equal(await editorUser(), null, 'no host means no trust');
+    request({ host: WORKER, 'x-forwarded-host': SITES, forwarded: `host=${SITES}`, 'x-original-host': SITES, ...editor });
+    assert.equal(await editorUser(), null, 'only the Host header counts; forwarded-host headers a visitor can send are ignored');
+
+    request({ host: SITES, ...editor });
+    const behindProxy = await editorUser();
+    assert.equal(behindProxy?.provider, 'chatgpt');
+    assert.equal(behindProxy?.email, 'editor@example.test');
+    request({ host: SITES, ...identity('stranger@example.test') });
+    assert.equal(await editorUser(), null, 'a signed-in ChatGPT user who is not an editor stays out');
+    request({ host: SITES, ...identity('stranger@example.test', 'local_seedy') });
+    assert.equal(await editorUser(), null, 'the local dev identity means nothing in a production build');
+    request({ host: SITES });
+    assert.equal(await editorUser(), null, 'no identity, no editor');
+
+    // The Club Microsoft 365 sign-in is checked first and does not depend on the host.
+    const editorSession = { [cookieName]: await sec.signAdminSession('editor@example.test', 'Test Editor') };
+    request({ host: WORKER }, editorSession);
+    const microsoft = await editorUser();
+    assert.equal(microsoft?.provider, 'microsoft', 'a Microsoft 365 editor session still works on the Worker host');
+    assert.equal(microsoft?.email, 'editor@example.test');
+    request({ host: WORKER, ...identity('stranger@example.test') }, editorSession);
+    assert.equal((await editorUser())?.provider, 'microsoft', 'stray identity headers do not disturb a Microsoft 365 session');
+    const strangerSession = { [cookieName]: await sec.signAdminSession('stranger@example.test', 'Stranger') };
+    request({ host: WORKER, ...editor }, strangerSession);
+    assert.equal(await editorUser(), null, 'a valid session for a non-editor plus forged editor headers is still refused on the Worker host');
+    request({ host: WORKER, ...editor }, { [cookieName]: 'not-a-real-session' });
+    assert.equal(await editorUser(), null, 'a garbage session cookie does not open the header path on the Worker host');
+
+    globalThis.__fcgcTestDev = true;
+    request({ host: 'localhost:5173', ...identity('dev@example.test', 'local_seedy') });
+    assert.equal((await editorUser())?.provider, 'chatgpt', 'the local dev sign-in keeps working');
+  } finally {
+    delete globalThis.__fcgcTestHeaders;
+    delete globalThis.__fcgcTestCookies;
+    delete globalThis.__fcgcTestDev;
+  }
+});

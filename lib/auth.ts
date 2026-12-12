@@ -1,6 +1,7 @@
 import { env } from 'cloudflare:workers';
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { getChatGPTUser } from '../app/chatgpt-auth';
+import { chatGptIdentityAllowed } from './chatgpt-host';
 import { verifyAdminSession } from './security';
 
 const BASE_EDITORS = [
@@ -35,7 +36,8 @@ export type EditorSession = {
 /**
  * Resolve the signed-in Foundation editor.
  * Checks Club Microsoft 365 signed HttpOnly session cookie FIRST (zero ChatGPT dependency),
- * then falls back to ChatGPT Sites identity during transition.
+ * then falls back to ChatGPT Sites identity during transition. That fallback is believed only on a
+ * ChatGPT Sites host (see chatgpt-host.ts). On any other host the identity headers are ignored.
  */
 export async function editorUser(): Promise<EditorSession | null> {
   try {
@@ -57,6 +59,14 @@ export async function editorUser(): Promise<EditorSession | null> {
   } catch {
     // Fallback cleanly if cookies() is unavailable outside request context.
   }
+
+  let host: string | null = null;
+  try {
+    host = (await headers()).get('host');
+  } catch {
+    // No request context means no host to trust, so the header identity is not used.
+  }
+  if (!chatGptIdentityAllowed(host, import.meta.env.DEV)) return null;
 
   const user = await getChatGPTUser();
   if (!user) return null;
