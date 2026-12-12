@@ -52,7 +52,7 @@ export default async function Handoff() {
       <h2>4. What students experience &amp; what arrives in Outlook</h2>
       <p>
         Students read and scroll through both pages of the cover letter, complete Sections 1 through 6 (with automatic
-        browser saving, formatted dates/phone/GPA, bulleted lists, and auto-calculated financial totals), upload their
+        browser saving, formatted dates and phone numbers, bulleted lists, and auto-calculated financial totals), upload their
         JPG/PNG applicant photo and supporting PDFs, sign electronically, and preview their complete packet before
         clicking Submit.
       </p>

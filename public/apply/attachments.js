@@ -261,8 +261,10 @@ async function inspectSupportingFile(name, type, bytes) {
   return { pages: 1, packetBytes };
 }
 
-// Step 2: one row per required document. Files stay in this browser's memory and are never saved in drafts. A row with no file can
-// carry the student's explanation of why the document is missing instead; that text is an answer and is saved with the other answers.
+// Step 2: one row per required document. Files stay in this browser's memory and are never saved in drafts. The personal essay, the
+// recommendation letter and the school document must be provided: their rows take a file (or the "inside a file" choice) and nothing
+// else. Only the FAFSA Submission Summary row can carry the student's explanation of why the document is missing instead, because a
+// student who filed the FAFSA may still be waiting for it; that text is an answer and is saved with the other answers.
 const DOCUMENT_SLOTS = [
   { id: 'essay', label: 'Personal essay', sub: '1 to 2 pages', short: 'Personal essay' },
   { id: 'recommendation', label: 'Letter of recommendation', sub: 'From someone outside Fox Chapel Golf Club. Letters from Club personnel do not qualify.', short: 'Recommendation letter' },
@@ -270,6 +272,9 @@ const DOCUMENT_SLOTS = [
   { id: 'fafsa', label: 'FAFSA Submission Summary', sub: 'Only the first two pages, showing your Student Aid Index', short: 'FAFSA Submission Summary' },
 ];
 const DOCUMENT_SLOT_IDS = Object.freeze(DOCUMENT_SLOTS.map(slot => slot.id));
+// The rows that offer "I can't provide this document". Every other row needs its document.
+const EXPLAINABLE_SLOT_IDS = Object.freeze(['fafsa']);
+const slotExplainable = id => EXPLAINABLE_SLOT_IDS.includes(id);
 // Each row's explanation box is a form control named missing_doc_<row> and tied to the application form by its form attribute, so
 // saved progress, backup files and restore treat it like any other answer. The box on the page is the one place the text is kept.
 const EXPLAIN_MAX_LENGTH = 500;
@@ -344,15 +349,16 @@ function explanationText(id) {
     .trim();
 }
 
-// A document can be explained as missing only while its row has no file and is not marked as inside another file.
+// A document can be explained as missing only in a row that allows it, and only while that row has no file and is not marked as inside
+// another file.
 function explainOffered(id) {
-  return slotApplies(id) && !documentState[id].files.length && !insideCounts(id);
+  return slotExplainable(id) && slotApplies(id) && !documentState[id].files.length && !insideCounts(id);
 }
 
 // A file, or the "inside a file" choice, always wins over an explanation. The typed text stays in its box and counts again if the
 // file is removed, but while the document is there it is not saved with the answers (see supersededExplanations).
 function slotExplained(id) {
-  return !documentState[id].files.length && !insideCounts(id) && explanationText(id).length > 0;
+  return slotExplainable(id) && !documentState[id].files.length && !insideCounts(id) && explanationText(id).length > 0;
 }
 
 // The rows whose explanation stands in for a document right now.
@@ -649,7 +655,7 @@ function toggleExplain(id) {
 
 function explanationChanged(id) {
   const slot = documentState[id];
-  if (!slot || documentsDisabled) return;
+  if (!slot || documentsDisabled || !slotExplainable(id)) return;
   // The student is typing in the box, so it stays open even if they delete everything.
   slot.explainOpen = true;
   // Explaining a missing document replaces an "inside a file I already added" choice that was set aside while the FAFSA row was hidden.
@@ -730,6 +736,9 @@ function renderDocumentSlot(id) {
 function renderDocuments() {
   if (!documentsRoot) return;
   for (const id of DOCUMENT_SLOT_IDS) renderDocumentSlot(id);
+  // The note about explaining a missing document shows only while a row is offering that choice, so it never points at a button that is not there.
+  const explainNote = documentsRoot.querySelector('.doc-explain-note');
+  if (explainNote) explainNote.hidden = !EXPLAINABLE_SLOT_IDS.some(explainOffered);
   documentsRoot.classList.toggle('is-disabled', documentsDisabled);
   const status = document.getElementById('attachmentStatus');
   if (!status) return;
@@ -786,7 +795,10 @@ function buildDocumentSlots(root) {
     );
     const error = document.getElementById(`err-doc_${id}`) || makeElement('p', { className: 'field-error', id: `err-doc_${id}` });
     error.hidden = true;
-    row.append(main, chips, insideWrap, explainToggle, explainPanel, error);
+    // Only a row that can be explained gets the button and the box. In every other row they stay out of the page, so no explanation can
+    // be typed, saved or restored for it.
+    if (slotExplainable(id)) row.append(main, chips, insideWrap, explainToggle, explainPanel, error);
+    else row.append(main, chips, insideWrap, error);
     input.addEventListener('change', () => {
       addSupportingFiles(id, input.files);
       input.value = '';
@@ -797,7 +809,7 @@ function buildDocumentSlots(root) {
     documentEls[id] = { row, input, state, stateText, chips, insideWrap, inside, explainToggle, explainPanel, explain, error };
     fragment.append(row);
   }
-  fragment.append(makeElement('p', { className: 'doc-explain-note', id: 'documentExplainNote' }, "Can't get a required document before the deadline? Choose “I can't provide this document” in its row and explain why."));
+  fragment.append(makeElement('p', { className: 'doc-explain-note', id: 'documentExplainNote', hidden: true }, "Can't get your FAFSA Submission Summary before the deadline? Choose “I can't provide this document” in its row and explain why."));
   root.replaceChildren(fragment);
 }
 

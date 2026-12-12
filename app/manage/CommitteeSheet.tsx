@@ -43,11 +43,11 @@ export default function CommitteeSheet({ data }: { data: Content }) {
         <article className="v2-fact-card">
           <h3>3. Standardized, Clean Committee Packets</h3>
           <p>
-            Every online field enforces clean formatting so committee binders look uniform: automatic{' '}
-            <code>MM/DD/YYYY</code> dates, <code>(XXX) XXX-XXXX</code> phone numbers, <code>0.00</code> GPAs, bulleted
+            Online fields enforce clean formatting so committee binders look uniform: automatic{' '}
+            <code>MM/DD/YYYY</code> dates, <code>(XXX) XXX-XXXX</code> phone numbers, bulleted
             lists for activities/honors/interests/volunteering, dedicated ACT/SAT/Other score rows, structured
             Employer/Position/Date work history, and a university-grade Section 4 Financial summary that auto-calculates
-            Cost of Attendance, Confirmed Gift Aid, and Estimated Remaining Net Cost.
+            Cost of Attendance, Confirmed Gift Aid, and Estimated Remaining Net Cost. GPAs are the exception: each one prints exactly as the student typed it and is never reformatted or averaged.
           </p>
         </article>
 

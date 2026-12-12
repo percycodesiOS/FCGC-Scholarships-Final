@@ -97,7 +97,7 @@ const JOB_EXAMPLES={
 const groups=[
  {id:'applicant',title:'Applicant information',number:'1',note:'I hereby apply for a Fox Chapel Golf Club Scholarship Foundation scholarship.',fields:[F('applicant_name','Name'),F('application_date','Date','text',false,'MM/DD/YYYY'),F('home_address','Home address','text',true),{type:'address_row',prefix:'home'},F('email','Email','email'),F('phone_number','Phone number (including area code)','tel',false,'(412) 555-1234'),F('age','Age'),F('birth_date','Birth date','text',false,'MM/DD/YYYY'),F('club_relationship','Relationship to the Fox Chapel Golf Club','relationship',true)]},
  {id:'family',title:'Family information',number:'2',fields:[F('parent_guardian_names','Name of parent(s) / guardian(s)','text',true),F('parent_guardian_street','Street address','text',true),{type:'address_row',prefix:'parent_guardian'},{type:'parent_row',role:'mother',label:'Mother'},{type:'parent_row',role:'father',label:'Father'},F('siblings_names_and_ages','Names and ages of brothers and sisters','bullets',true)]},
- {id:'education',title:'Education',number:'3',fields:[F('high_school','High school','text',true),F('high_school_gpa','GPA','text',false,'Format: 0.00 (e.g., 3.85)'),F('high_school_graduation','Graduation date','text',false,'MM/DD/YYYY'),F('high_school_activities','High school activities (athletics, clubs, music, arts, etc.)','bullets',true),F('honors_awards','Honors / awards','bullets',true),F('test_scores','Test and score (ACT, SAT, other)','tests',true),F('interests_hobbies','Interests / hobbies','bullets',true),F('work_jobs','Work / jobs','jobs',true),F('volunteer_activities','Volunteer activities / community involvement','bullets',true),F('fall_2027_school',`Qualified school / college for Fall ${year} you plan to attend`,'text',true),F('course_of_study','Course of study / program you wish to pursue','text',true),F('terms','Post High School Education','terms',true),F('post_school_clubs','Post high school: clubs, activities, music, arts, etc.','bullets',true),F('other_community_involvement','Post high school: other community / school involvement','bullets',true),F('post_school_work_jobs','Post high school: work / jobs','jobs',true)]}
+ {id:'education',title:'Education',number:'3',fields:[F('high_school','High school','text',true),F('high_school_gpa','GPA','text',false,'Enter your GPA exactly as your school reports it.'),F('high_school_graduation','Graduation date','text',false,'MM/DD/YYYY'),F('high_school_activities','High school activities (athletics, clubs, music, arts, etc.)','bullets',true),F('honors_awards','Honors / awards','bullets',true),F('test_scores','Test and score (ACT, SAT, other)','tests',true),F('interests_hobbies','Interests / hobbies','bullets',true),F('work_jobs','Work / jobs','jobs',true),F('volunteer_activities','Volunteer activities / community involvement','bullets',true),F('fall_2027_school',`Qualified school / college for Fall ${year} you plan to attend`,'text',true),F('course_of_study','Course of study / program you wish to pursue','text',true),F('terms','Post High School Education','terms',true),F('post_school_clubs','Post high school: clubs, activities, music, arts, etc.','bullets',true),F('other_community_involvement','Post high school: other community / school involvement','bullets',true),F('post_school_work_jobs','Post high school: work / jobs','jobs',true)]}
 ];
 const labels={};
 function bulletRowHtml(name,idx,placeholder='',removable=false){
@@ -142,12 +142,12 @@ function input(f){
   const ex=JOB_EXAMPLES[f.name]||[{},{}];
   return `<fieldset class="full structured-group" data-jobs="${f.name}"><legend>${escapeHtml(f.label)}</legend><div class="job-list" data-job-list="${f.name}"><div class="job-row job-head" aria-hidden="true"><span>Employer</span><span>Position</span><span>Start date</span><span>End date</span></div>${ex.map((rowEx,i)=>jobRowHtml(f.name,i,rowEx,false)).join('')}</div><button type="button" class="add-row-link" data-add-job="${f.name}" aria-label="Add a job">${ADD_TEXT}</button></fieldset>`;
  }
- if(f.type==='terms')return `<div class="full"><h3>Post High School Education</h3><div class="terms"><div class="term-row term-head" aria-hidden="true"><span>Education</span><span>School</span><span>GPA (by semester or term)</span><span>Major / interest</span></div>${Array.from({length:6},(_,i)=>`<div class="term-row"><strong>${i+1}</strong>${[['school','School','maxlength="240"'],['gpa','GPA (by semester or term)','inputmode="decimal" maxlength="5" placeholder="0.00" data-format="gpa"'],['major','Major / interest','maxlength="240"']].map(([key,label,attrs])=>`<label><span class="sr-only">Education ${i+1}: ${label}</span><input name="term_${i+1}_${key}" id="term_${i+1}_${key}" ${attrs} aria-label="Education ${i+1}: ${label}"></label>`).join('')}</div>`).join('')}</div></div>`;
+ if(f.type==='terms')return `<div class="full"><h3>Post High School Education</h3><div class="terms"><div class="term-row term-head" aria-hidden="true"><span>Term</span><span>School</span><span>GPA (by semester)</span><span>Major / interest</span></div>${Array.from({length:6},(_,i)=>`<div class="term-row"><strong>${i+1}</strong>${[['school','School','maxlength="240"'],['gpa','GPA (by semester)','inputmode="decimal" maxlength="20"'],['major','Major / interest','maxlength="240"']].map(([key,label,attrs])=>`<label><span class="sr-only">Term ${i+1}: ${label}</span><input name="term_${i+1}_${key}" id="term_${i+1}_${key}" ${attrs} aria-label="Term ${i+1}: ${label}"></label>`).join('')}</div>`).join('')}</div></div>`;
  const long=['long','textarea'].includes(f.type);
- const limit=({applicant_name:160,phone_number:40,application_date:20,birth_date:20,employment_start_date:20,club_parent_start_date:20,caddie_start_date:20,high_school_graduation:20,high_school_gpa:5,home_state:2,parent_guardian_state:2,home_zip:10,parent_guardian_zip:10,age:3})[f.name]||240;
+ const limit=({applicant_name:160,phone_number:40,application_date:20,birth_date:20,employment_start_date:20,club_parent_start_date:20,caddie_start_date:20,high_school_graduation:20,high_school_gpa:20,home_state:2,parent_guardian_state:2,home_zip:10,parent_guardian_zip:10,age:3})[f.name]||240;
  const isDateField=['application_date','birth_date','employment_start_date','club_parent_start_date','caddie_start_date','high_school_graduation'].includes(f.name);
  const isGpaField=f.name==='high_school_gpa';
- const extraAttrs=f.name==='email'?' autocomplete="email" autocorrect="off" autocapitalize="none" spellcheck="false"':f.name==='phone_number'?' autocomplete="tel" inputmode="tel" placeholder="(412) 555-1234" data-format="phone"':f.name==='applicant_name'?' autocomplete="name"':f.name==='age'?' inputmode="numeric"':isDateField?' inputmode="numeric" placeholder="MM/DD/YYYY" data-format="date"':isGpaField?' inputmode="decimal" placeholder="0.00" data-format="gpa"':'';
+ const extraAttrs=f.name==='email'?' autocomplete="email" autocorrect="off" autocapitalize="none" spellcheck="false"':f.name==='phone_number'?' autocomplete="tel" inputmode="tel" placeholder="(412) 555-1234" data-format="phone"':f.name==='applicant_name'?' autocomplete="name"':f.name==='age'?' inputmode="numeric"':isDateField?' inputmode="numeric" placeholder="MM/DD/YYYY" data-format="date"':isGpaField?' inputmode="decimal"':'';
  const hintAttr=f.hint?` aria-describedby="hint-${f.name}"`:'';
  return `<div class="field ${f.full?'full':''}"><label for="${f.name}">${escapeHtml(f.label)}</label>${long?`<textarea id="${f.name}" name="${f.name}" rows="${f.rows||3}" maxlength="8000"${f.cls?` class="${f.cls}"`:''}${hintAttr}></textarea>`:`<input id="${f.name}" name="${f.name}" type="${f.type}" maxlength="${limit}"${extraAttrs}${hintAttr}>`}${f.hint?`<p class="hint" id="hint-${f.name}">${f.hint}</p>`:''}</div>`;
 }
@@ -304,7 +304,7 @@ function syncConditional(data){
  attachmentsCall('setFafsaRequired',fafsaYes);
  const legacy=document.getElementById('legacyReference'),earlier=String(data.reference_name_relationship||'').trim();
  if(legacy){legacy.hidden=!earlier;legacy.textContent=earlier?`Your earlier answer: ${earlier}`:'';}
- for(const area of AREAS){if(!area.na)continue;const wrap=form.querySelector(`[data-na-area="${area.id}"]`);if(wrap)wrap.hidden=!!(area.when&&!area.when(data));}
+ // "Doesn't apply to me" stays in view on its four questions, also under post high school work / jobs before any term is listed.
 }
 function syncNaPanels(){for(const wrap of form.querySelectorAll('[data-na-area]')){const input=wrap.querySelector('.na-input'),panel=wrap.querySelector('.na-panel'),toggle=wrap.querySelector('.na-toggle');if(!input||!panel||!toggle)continue;const open=!!input.value.trim();panel.hidden=!open;toggle.setAttribute('aria-expanded',String(open));}}
 function autoGrow(el){if(!el||!el.getClientRects().length)return;el.style.height='auto';el.style.height=`${el.scrollHeight+el.offsetHeight-el.clientHeight}px`;}
@@ -362,6 +362,8 @@ function areaProblem(area,data,missing){
  return panel&&!panel.hidden&&input?{msg:NA_REASON_MESSAGE,target:input}:problem;
 }
 function coreAreaProblem(area,data,missing){
+ // An optional area (answers.js) can be left blank, so it never needs an answer.
+ if(area.optional)return null;
  const t=name=>String(data[name]??'').trim(),na=!!(area.na&&t(`na__${area.id}`)),msg=areaMessage(area);
  switch(area.kind){
   case 'name':return t('applicant_name').split(/\s+/).filter(Boolean).length>=2?null:{msg:'Enter your first and last name.',target:fieldEl('applicant_name')};
@@ -799,23 +801,7 @@ function normalizeDateOrPresentBlur(raw){
  if(/^[A-Za-z]/.test(s))return /^(p|curr)/i.test(s)?'Present':s.replace(/[^A-Za-z]/g,'').slice(0,12);
  return normalizeDateBlur(s);
 }
-function formatGpaTyping(raw){
- const s=String(raw||'').replace(/[^0-9.]/g,'');if(!s)return '';
- const dot=s.indexOf('.');
- if(dot!==-1){
-  const whole=s.slice(0,dot).replace(/\D/g,'').slice(0,1);
-  const frac=s.slice(dot+1).replace(/\D/g,'').slice(0,2);
-  return `${whole||'0'}.${frac}`;
- }
- const d=s.replace(/\D/g,'').slice(0,3);
- if(d.length<=1)return d;
- return `${d[0]}.${d.slice(1)}`;
-}
-function normalizeGpaBlur(raw){
- const s=formatGpaTyping(raw);if(!s)return '';
- const [whole,frac='']=s.split('.');
- return `${whole||'0'}.${frac.padEnd(2,'0').slice(0,2)}`;
-}
+// A GPA box (high school GPA and the GPA column of the term table) keeps exactly what the student types: nothing here reformats, rounds, adds up or averages it.
 function formatPhoneTyping(raw){let d=String(raw||'').replace(/\D/g,'');if(d.length===11&&d.startsWith('1'))d=d.slice(1);d=d.slice(0,10);if(!d)return '';if(d.length<=3)return d;if(d.length<=6)return `(${d.slice(0,3)}) ${d.slice(3)}`;return `(${d.slice(0,3)}) ${d.slice(3,6)}-${d.slice(6)}`;}
 function todayEasternFormatted(){try{const parts=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',month:'2-digit',day:'2-digit',year:'numeric'}).formatToParts(new Date());const map=Object.fromEntries(parts.map(p=>[p.type,p.value]));return `${map.month}/${map.day}/${map.year}`;}catch{const n=new Date();return `${String(n.getMonth()+1).padStart(2,'0')}/${String(n.getDate()).padStart(2,'0')}/${n.getFullYear()}`;}}
 if(form.elements.application_date&&!form.elements.application_date.value){form.elements.application_date.value=todayEasternFormatted();}
@@ -825,7 +811,6 @@ function formatFieldValue(el,isBlur){
  if(kind==='date')f=isBlur?normalizeDateBlur(el.value):formatDateTyping(el.value);
  else if(kind==='date-or-present')f=isBlur?normalizeDateOrPresentBlur(el.value):formatDateOrPresentTyping(el.value);
  else if(kind==='phone')f=formatPhoneTyping(el.value);
- else if(kind==='gpa')f=isBlur?normalizeGpaBlur(el.value):formatGpaTyping(el.value);
  if(el.value!==f){el.value=f;if(isBlur)update();}
 }
 form.addEventListener('submit',e=>e.preventDefault());

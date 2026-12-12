@@ -43,12 +43,13 @@ for(let i=1;i<=6;i++)for(const key of ['school','gpa','major'])TERM_FIELDS.push(
 for(let i=1;i<=5;i++)for(const key of ['name','institution','amount'])AID_FIELDS.push(`aid_${i}_${key}`);
 const allEmpty=(d,fields)=>fields.every(name=>!text(d[name]));
 const TERM_SCHOOLS=[1,2,3,4,5,6].map(i=>`term_${i}_school`);
-// One explanation covers the whole post-high-school block for a student who has not started college yet (no term names a school).
-// A stray GPA or major typed without a school does not bring the three post-high-school questions back.
-const postHighSchool=d=>!(text(d.na__post_high_school_education)&&allEmpty(d,TERM_SCHOOLS));
-const A=(id,section,label,o={})=>{const fields=o.fields||[id],item={id,section,label,fields,printField:o.printField||fields[0],na:!!o.na,kind:o.kind||'text'};if(o.when)item.when=o.when;return item;};
-// Required areas in page order. na: the area offers "Doesn't apply to me" with a short explanation saved as na__<id>.
-// Only areas where an applicant can truly have nothing to enter offer it. Every other area needs an answer of its own.
+// The three post-high-school questions under the term table are asked only of a student who has started college: one whose table names
+// a school in at least one term. A stray GPA or major typed without a school does not bring them in.
+const postHighSchool=d=>!allEmpty(d,TERM_SCHOOLS);
+const A=(id,section,label,o={})=>{const fields=o.fields||[id],item={id,section,label,fields,printField:o.printField||fields[0],na:!!o.na,kind:o.kind||'text'};if(o.when)item.when=o.when;if(o.optional)item.optional=true;return item;};
+// Areas in page order. Each needs an answer of its own unless it is optional: an optional area can be left blank, as on the printed form.
+// na: the area offers "Doesn't apply to me" with a short explanation saved as na__<id>. Only work / jobs, volunteer activities,
+// post high school work / jobs and confirmed grants offer it.
 const AREAS=[
  A('applicant_name',1,'Name',{kind:'name'}),
  A('application_date',1,'Date'),
@@ -64,23 +65,23 @@ const AREAS=[
  A('club_parent_name',1,'Parent or guardian at the Club',{when:d=>['child','both'].includes(relationship(d))}),
  A('club_parent_start_date',1,'Their start date',{when:d=>['child','both'].includes(relationship(d))}),
  A('caddie_start_date',1,'Caddie start date',{when:d=>relationship(d)==='caddie'}),
- A('parent_guardian_names',2,'Parent or guardian names',{na:true}),
- A('parent_guardian_address',2,'Parent or guardian address',{na:true,kind:'multi',fields:['parent_guardian_street','parent_guardian_city','parent_guardian_state','parent_guardian_zip']}),
- A('mother',2,"Mother's employer and occupation",{na:true,kind:'multi',fields:['mother_employer','mother_occupation']}),
- A('father',2,"Father's employer and occupation",{na:true,kind:'multi',fields:['father_employer','father_occupation']}),
- A('siblings_names_and_ages',2,'Brothers and sisters',{na:true,kind:'list'}),
+ A('parent_guardian_names',2,'Parent or guardian names',{optional:true}),
+ A('parent_guardian_address',2,'Parent or guardian address',{optional:true,kind:'multi',fields:['parent_guardian_street','parent_guardian_city','parent_guardian_state','parent_guardian_zip']}),
+ A('mother',2,"Mother's employer and occupation",{optional:true,kind:'multi',fields:['mother_employer','mother_occupation']}),
+ A('father',2,"Father's employer and occupation",{optional:true,kind:'multi',fields:['father_employer','father_occupation']}),
+ A('siblings_names_and_ages',2,'Brothers and sisters',{optional:true,kind:'list'}),
  A('high_school',3,'High school'),
  A('high_school_gpa',3,'GPA'),
  A('high_school_graduation',3,'Graduation date'),
  A('high_school_activities',3,'High school activities',{kind:'list'}),
  A('honors_awards',3,'Honors / awards',{kind:'list'}),
- A('test_scores',3,'Test scores',{na:true,kind:'tests'}),
+ A('test_scores',3,'Test scores',{optional:true,kind:'tests'}),
  A('interests_hobbies',3,'Interests / hobbies',{kind:'list'}),
  A('work_jobs',3,'Work / jobs',{na:true,kind:'jobs'}),
- A('volunteer_activities',3,'Volunteer activities',{kind:'list'}),
+ A('volunteer_activities',3,'Volunteer activities',{na:true,kind:'list'}),
  A('fall_2027_school',3,'School for fall'),
  A('course_of_study',3,'Course of study'),
- A('post_high_school_education',3,'Post high school education',{na:true,kind:'terms',fields:TERM_FIELDS,printField:'term_1_school'}),
+ A('post_high_school_education',3,'Post high school education',{optional:true,kind:'terms',fields:TERM_FIELDS,printField:'term_1_school'}),
  A('post_school_clubs',3,'Post high school clubs',{kind:'list',when:postHighSchool}),
  A('other_community_involvement',3,'Other community involvement',{kind:'list',when:postHighSchool}),
  A('post_school_work_jobs',3,'Post high school work / jobs',{na:true,kind:'jobs',when:postHighSchool}),
@@ -108,13 +109,14 @@ function answered(area,d){
 // A new object for printing: hidden relationship branches are blanked and "Doesn't apply to me" explanations are placed.
 // Whenever an area counts as complete only because of its explanation, the explanation prints: in the print field when it is empty,
 // otherwise in the area's first empty field (for example City beside a PO box street), otherwise on its own line after the answer.
+// An explanation the student typed prints even while its question is not asked (post high school work / jobs before a term is listed).
 function forPrint(data){
  const d=normalize(data&&typeof data==='object'?data:{});
  const keep=BRANCHES[relationship(d)];
  if(keep)for(const name of BRANCH_FIELDS)if(!keep.includes(name))d[name]='';
  const base={...d};
  for(const area of AREAS){
-  if(!area.na||(area.when&&!area.when(base)))continue;
+  if(!area.na)continue;
   const why=text(base[`na__${area.id}`]);
   if(!why||answered(area,base))continue;
   const note=`N/A: ${why}`,slot=[area.printField,...area.fields].find(name=>!text(base[name]));
