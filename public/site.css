@@ -285,6 +285,109 @@
   }
 }
 
+/* Unified Page Alignment Grid: lock all 8 homepage bands and 2-column rails onto one exact vertical axis */
+:root {
+  --site-max: 1200px;
+  --site-gutter: clamp(20px, 5%, 64px);
+  --site-rail: max(var(--site-gutter), calc((100% - var(--site-max)) / 2));
+  --site-col-gap: clamp(36px, 5.5vw, 80px);
+}
+.site-header,
+.hero,
+.deadline-bar,
+.section,
+.application-band,
+.questions,
+.footer {
+  width: 100%;
+  max-width: none;
+  padding-inline: var(--site-rail);
+}
+.hero {
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: var(--site-col-gap);
+}
+.hero h1 {
+  font-size: clamp(44px, 4.8vw, 72px);
+}
+.deadline-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--site-col-gap);
+}
+.deadline-bar > div,
+.deadline-bar > p {
+  margin-left: 0;
+  margin-right: 0;
+}
+.deadline-bar > p {
+  max-width: 46ch;
+}
+.eligibility,
+.application-band,
+.process-grid,
+.finish-grid,
+.questions {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--site-col-gap);
+}
+.footer {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  column-gap: var(--site-col-gap);
+  row-gap: 24px;
+}
+.eligibility > div > p,
+.foundation-mission,
+.application-band p {
+  max-width: 52ch;
+}
+.process-intro {
+  width: 100%;
+}
+@media (max-width: 900px) {
+  .hero {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  }
+  .deadline-bar,
+  .eligibility,
+  .application-band,
+  .process-grid,
+  .finish-grid,
+  .questions {
+    gap: 32px;
+  }
+}
+@media (max-width: 650px) {
+  :root {
+    --site-gutter: 20px;
+  }
+  .site-header,
+  .hero,
+  .deadline-bar,
+  .section,
+  .application-band,
+  .questions,
+  .footer {
+    padding-inline: 20px;
+  }
+  .hero,
+  .deadline-bar,
+  .eligibility,
+  .application-band,
+  .process-grid,
+  .finish-grid,
+  .questions,
+  .footer {
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
+  .deadline-bar > p {
+    margin-top: 0;
+    max-width: none;
+  }
+}
+
 /* ==========================================================================
    V2 Owner Control Center (/manage) Styles — Polished for Zero-Code Clarity
    ========================================================================== */
@@ -408,10 +511,13 @@
   padding: 12px 20px;
   border-bottom: 1px solid #c9c2a9;
 }
+.preview-frame .site-header,
 .preview-frame .hero,
 .preview-frame .deadline-bar,
+.preview-frame .section,
 .preview-frame .application-band,
-.preview-frame .questions {
+.preview-frame .questions,
+.preview-frame .footer {
   padding-inline: 5%;
 }
 .preview-frame .hero {
