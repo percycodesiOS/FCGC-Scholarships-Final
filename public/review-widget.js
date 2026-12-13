@@ -1,12 +1,17 @@
 (function () {
   'use strict';
 
+  // Single toggle to turn the floating Committee Review Feedback widget on or off by default across the main site.
+  // Flip to false before student launch (reviewers can still open ?review=1 anytime when false).
+  var DEFAULT_REVIEW_MODE = true;
+
   var path = window.location.pathname || '/';
   if (path.indexOf('/manage') === 0 || path.indexOf('/admin') === 0 || path.indexOf('/handoff') === 0) {
     return;
   }
 
   var SESSION_KEY = 'fcgc_review_mode';
+  var DISMISSED_KEY = 'fcgc_review_dismissed';
   var NAME_KEY = 'fcgc_review_name';
   var ROLE_KEY = 'fcgc_review_role';
   var NOTES_KEY = 'fcgc_review_session_notes';
@@ -14,18 +19,25 @@
   var params = new URLSearchParams(window.location.search || '');
   var reviewParam = params.get('review');
   if (reviewParam === '0' || reviewParam === 'off') {
-    try { sessionStorage.removeItem(SESSION_KEY); } catch (_) {}
+    try {
+      sessionStorage.removeItem(SESSION_KEY);
+      sessionStorage.setItem(DISMISSED_KEY, '1');
+    } catch (_) {}
     return;
   }
   if (reviewParam === '1' || reviewParam === 'true') {
-    try { sessionStorage.setItem(SESSION_KEY, '1'); } catch (_) {}
+    try {
+      sessionStorage.removeItem(DISMISSED_KEY);
+      sessionStorage.setItem(SESSION_KEY, '1');
+    } catch (_) {}
   }
 
   var active = false;
   try {
-    active = sessionStorage.getItem(SESSION_KEY) === '1';
+    var dismissed = sessionStorage.getItem(DISMISSED_KEY) === '1';
+    active = (DEFAULT_REVIEW_MODE && !dismissed) || sessionStorage.getItem(SESSION_KEY) === '1';
   } catch (_) {
-    active = reviewParam === '1' || reviewParam === 'true';
+    active = DEFAULT_REVIEW_MODE || reviewParam === '1' || reviewParam === 'true';
   }
   if (!active) return;
 
@@ -39,11 +51,15 @@
     'Section 5: Reference',
     'Section 6: Essay & Signatures',
     'Final Steps: Uploads, Review & Submit',
+    'Interview Scoring Portal (/score)',
     'General / Overall Website'
   ];
 
   function detectCurrentSection() {
     var p = window.location.pathname || '/';
+    if (p.indexOf('/score') === 0) {
+      return 'Interview Scoring Portal (/score)';
+    }
     if (p.indexOf('/apply') !== 0) {
       return 'Home Page (Overview & Eligibility)';
     }
@@ -91,10 +107,12 @@
   }
 
   function init() {
-    // Keep review mode attached to the Apply button so opening in a new tab preserves it too.
-    var applyLinks = document.querySelectorAll('a[href="/apply/"], a[href="/apply"]');
-    for (var i = 0; i < applyLinks.length; i++) {
-      applyLinks[i].setAttribute('href', '/apply/?review=1');
+    if (!DEFAULT_REVIEW_MODE) {
+      // Keep review mode attached to the Apply button when triggered via ?review=1.
+      var applyLinks = document.querySelectorAll('a[href="/apply/"], a[href="/apply"]');
+      for (var i = 0; i < applyLinks.length; i++) {
+        applyLinks[i].setAttribute('href', '/apply/?review=1');
+      }
     }
 
     var root = document.createElement('div');
@@ -137,7 +155,7 @@
     title.textContent = 'Leave a note on this page';
     var sub = document.createElement('p');
     sub.className = 'fcgc-rv-sub';
-    sub.textContent = 'Not visible to student applicants. Every note saves directly to one shared review log.';
+    sub.textContent = 'Every note saves directly to one shared review log for Kenny and the Foundation.';
     headText.appendChild(eyebrow);
     headText.appendChild(title);
     headText.appendChild(sub);
@@ -250,7 +268,7 @@
     var exitBtn = document.createElement('button');
     exitBtn.type = 'button';
     exitBtn.className = 'fcgc-rv-exit';
-    exitBtn.textContent = 'Exit review mode';
+    exitBtn.textContent = 'Hide for this session';
 
     actions.appendChild(submitBtn);
     actions.appendChild(exitBtn);
@@ -339,7 +357,10 @@
     });
 
     exitBtn.addEventListener('click', function () {
-      try { sessionStorage.removeItem(SESSION_KEY); } catch (_) {}
+      try {
+        sessionStorage.removeItem(SESSION_KEY);
+        sessionStorage.setItem(DISMISSED_KEY, '1');
+      } catch (_) {}
       root.remove();
     });
 

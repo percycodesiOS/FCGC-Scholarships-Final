@@ -287,6 +287,7 @@ export function applySecurityHeaders(request: Request, response: Response): Resp
     url.pathname.startsWith('/manage') ||
     url.pathname.startsWith('/admin') ||
     url.pathname.startsWith('/handoff') ||
+    url.pathname.startsWith('/score') ||
     url.pathname.startsWith('/api/');
 
   headers.set('X-Content-Type-Options', 'nosniff');
