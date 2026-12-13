@@ -149,7 +149,7 @@
     var headText = document.createElement('div');
     var eyebrow = document.createElement('p');
     eyebrow.className = 'fcgc-rv-eyebrow';
-    eyebrow.textContent = 'COMMITTEE & COUNSEL REVIEW MODE';
+    eyebrow.textContent = 'REVIEW & TEST FEEDBACK';
     var title = document.createElement('h3');
     title.className = 'fcgc-rv-title';
     title.textContent = 'Leave a note on this page';
@@ -182,7 +182,7 @@
     nameInput.type = 'text';
     nameInput.maxLength = 80;
     nameInput.required = true;
-    nameInput.placeholder = 'e.g., Kent or Counsel';
+    nameInput.placeholder = 'Your name';
     try { nameInput.value = localStorage.getItem(NAME_KEY) || ''; } catch (_) {}
     nameField.appendChild(nameInput);
 
@@ -190,7 +190,8 @@
     roleField.className = 'fcgc-rv-field';
     roleField.textContent = 'Role';
     var roleSelect = document.createElement('select');
-    ['Committee Member', 'Legal Counsel', 'Foundation Staff', 'Other'].forEach(function (r) {
+    var ALLOWED_ROLES = ['Committee Member', 'Student Run', 'Other'];
+    ALLOWED_ROLES.forEach(function (r) {
       var opt = document.createElement('option');
       opt.value = r;
       opt.textContent = r;
@@ -198,7 +199,11 @@
     });
     try {
       var savedRole = localStorage.getItem(ROLE_KEY);
-      if (savedRole) roleSelect.value = savedRole;
+      if (savedRole && ALLOWED_ROLES.indexOf(savedRole) !== -1) {
+        roleSelect.value = savedRole;
+      } else {
+        roleSelect.value = 'Committee Member';
+      }
     } catch (_) {}
     roleField.appendChild(roleSelect);
 
@@ -240,7 +245,7 @@
     var commentArea = document.createElement('textarea');
     commentArea.maxLength = 4000;
     commentArea.required = true;
-    commentArea.placeholder = 'Share any wording change, question, legal point, or suggestion for this section...';
+    commentArea.placeholder = 'Share any wording change, question, hangup, or suggestion for this section...';
     commentField.appendChild(commentArea);
 
     var hpWrap = document.createElement('div');
