@@ -232,7 +232,7 @@ export default function Scholarship({
       </main>
       <footer className="footer">
         <div>
-          <strong>Scholarship Foundation</strong>
+          <strong>Fox Chapel Golf Club Scholarship Foundation</strong>
           <p>{footerAddress}</p>
         </div>
         <div>

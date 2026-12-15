@@ -105,8 +105,8 @@ function bulletRowHtml(name,idx,placeholder='',removable=false){
  return `<div class="bullet-row"><input type="text" maxlength="${siblings?240:160}"${ph?` placeholder="${escapeHtml(ph)}"`:''} aria-label="${escapeHtml(labels[name]||name)} item ${idx+1}" data-bullet-input="${name}">${removable?'<button type="button" class="remove-row-btn" data-remove-row aria-label="Remove line" title="Remove line">×</button>':''}</div>`;
 }
 function otherTestRowHtml(idx,removable=false){
- const namePh=idx===0?'Other test (e.g., AP Calculus, CLT)':'';
- const scorePh=idx===0?'Score (e.g., 5)':'';
+ const namePh=idx===0?'Other test (e.g., AP, IB, CLT)':'';
+ const scorePh=idx===0?'Score':'';
  return `<div class="test-row test-other-row" data-test-other><input type="text" maxlength="80"${namePh?` placeholder="${escapeHtml(namePh)}"`:''} aria-label="Other test ${idx+1} name" data-test-other-name><input type="text" maxlength="20"${scorePh?` placeholder="${escapeHtml(scorePh)}"`:''} aria-label="Other test ${idx+1} score" data-test-other-score>${removable?'<button type="button" class="remove-row-btn" data-remove-row aria-label="Remove test" title="Remove test">×</button>':''}</div>`;
 }
 function jobRowHtml(name,idx,example={},removable=false){
@@ -136,7 +136,7 @@ function input(f){
   return `<fieldset class="full structured-group" data-bullets="${f.name}"><legend>${escapeHtml(f.label)}</legend><div class="bullet-list" data-bullet-list="${f.name}">${ex.map((ph,i)=>bulletRowHtml(f.name,i,ph,false)).join('')}</div><button type="button" class="add-row-link" data-add-bullet="${f.name}" aria-label="${escapeHtml(ADD_LABELS[f.name]||'Add a line')}">${ADD_TEXT}</button></fieldset>`;
  }
  if(f.type==='tests'){
-  return `<fieldset class="full structured-group" data-tests="${f.name}"><legend>${escapeHtml(f.label)}</legend><div class="test-list" data-test-list="${f.name}"><div class="test-row test-head" aria-hidden="true"><span>Test</span><span>Score</span></div><div class="test-row" data-test-fixed="ACT"><span class="test-fixed-label">ACT</span><input type="text" inputmode="numeric" maxlength="12" placeholder="Composite score (e.g., 31)" aria-label="ACT score" data-test-score="ACT"></div><div class="test-row" data-test-fixed="SAT"><span class="test-fixed-label">SAT</span><input type="text" inputmode="numeric" maxlength="12" placeholder="Total score (e.g., 1380)" aria-label="SAT score" data-test-score="SAT"></div>${otherTestRowHtml(0,false)}</div><button type="button" class="add-row-link" data-add-test="${f.name}" aria-label="Add a test">${ADD_TEXT}</button></fieldset>`;
+  return `<fieldset class="full structured-group" data-tests="${f.name}"><legend>${escapeHtml(f.label)}</legend><div class="test-list" data-test-list="${f.name}"><div class="test-row test-head" aria-hidden="true"><span>Test</span><span>Score</span></div><div class="test-row" data-test-fixed="ACT"><span class="test-fixed-label">ACT</span><input type="text" inputmode="numeric" maxlength="12" placeholder="Composite score" aria-label="ACT score" data-test-score="ACT"></div><div class="test-row" data-test-fixed="SAT"><span class="test-fixed-label">SAT</span><input type="text" inputmode="numeric" maxlength="12" placeholder="Total score" aria-label="SAT score" data-test-score="SAT"></div>${otherTestRowHtml(0,false)}</div><button type="button" class="add-row-link" data-add-test="${f.name}" aria-label="Add a test">${ADD_TEXT}</button></fieldset>`;
  }
  if(f.type==='jobs'){
   const ex=JOB_EXAMPLES[f.name]||[{},{}];
