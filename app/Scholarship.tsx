@@ -60,7 +60,7 @@ export default function Scholarship({
         </nav>
       </header>
       <main>
-        <section className="hero">
+        <section id="overview" className="hero">
           <div className="hero-copy">
             <p className="eyebrow">THE {d.year} SCHOLARSHIP PROGRAM</p>
             <h1>

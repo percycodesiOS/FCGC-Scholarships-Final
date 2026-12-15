@@ -60,6 +60,7 @@
   ];
 
   var SECTION_TARGETS = [
+    ['overview', 'Home Page (Overview & Eligibility)'],
     ['eligibility', 'Home Page (Overview & Eligibility)'],
     ['begin', 'Home Page (Overview & Eligibility)'],
     ['prepare', 'Home Page (Overview & Eligibility)'],
@@ -339,7 +340,9 @@
 
     root.appendChild(drawer);
     root.appendChild(pillWrap);
-    document.body.appendChild(root);
+
+    var isMutating = false;
+    var mountScheduled = false;
 
     var isMinimized = false;
     try {
@@ -383,8 +386,8 @@
     function openDrawer(forcedSection, anchorEl) {
       applyMinimized(false);
       sectionSelect.value = forcedSection || detectCurrentSection();
-      if (inFrame && anchorEl && anchorEl.parentNode) {
-        // Place drawer cleanly right after the section trigger inside tall embedded iframes so the reviewer never has to scroll away.
+      if (anchorEl && anchorEl.parentNode) {
+        // Open the feedback panel inline right under the section button (zero pop-ups, works in iframe and direct views).
         drawer.classList.add('fcgc-rv-inline-drawer');
         anchorEl.parentNode.insertBefore(drawer, anchorEl.nextSibling);
       } else {
@@ -396,7 +399,7 @@
       drawer.hidden = false;
       pill.setAttribute('aria-expanded', 'true');
       statusEl.hidden = true;
-      if (inFrame) {
+      if (anchorEl || inFrame) {
         try { drawer.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (_) {}
       }
       if (!nameInput.value.trim()) {
@@ -442,38 +445,106 @@
       }
     });
 
-    // Attach subtle per-section "Leave feedback" triggers so reviewers inside a tall embedded iframe never lose access mid-page.
+    // Attach gold "Feedback on this section" buttons to every section on both the main page and /apply/ (works in iframe and direct views, zero pop-ups).
     function attachSectionTriggers() {
-      if (!inFrame) return;
       for (var i = 0; i < SECTION_TARGETS.length; i++) {
         var secId = SECTION_TARGETS[i][0];
         var secLabel = SECTION_TARGETS[i][1];
         var container = document.getElementById(secId);
         if (!container || container.querySelector('.fcgc-rv-sec-bar')) continue;
-        var heading = container.querySelector('h2');
-        if (!heading) continue;
+        var anchor = null;
+        if (secId === 'overview') {
+          anchor = container.querySelector('.hero-note') || container.querySelector('h1');
+        } else {
+          anchor = container.querySelector('h2');
+        }
+        if (!anchor) continue;
         var bar = document.createElement('div');
-        bar.className = 'fcgc-rv-sec-bar';
+        bar.className = 'fcgc-rv-sec-bar' + (secId === 'overview' || secId === 'begin' ? ' fcgc-rv-sec-bar-dark' : '');
         var btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'fcgc-rv-sec-btn';
-        btn.textContent = 'Leave feedback on this section';
+        var secDot = document.createElement('span');
+        secDot.className = 'fcgc-rv-sec-dot';
+        secDot.setAttribute('aria-hidden', 'true');
+        var secText = document.createElement('span');
+        secText.textContent = 'Feedback on this section';
+        btn.appendChild(secDot);
+        btn.appendChild(secText);
         (function (label, barEl) {
           btn.addEventListener('click', function () {
             openDrawer(label, barEl);
           });
         })(secLabel, bar);
         bar.appendChild(btn);
-        heading.insertAdjacentElement('afterend', bar);
+        anchor.insertAdjacentElement('afterend', bar);
       }
     }
 
-    if (inFrame) {
-      attachSectionTriggers();
-      var appForm = document.getElementById('application');
-      if (appForm && 'MutationObserver' in window) {
-        var obs = new MutationObserver(attachSectionTriggers);
-        obs.observe(appForm, { childList: true });
+    function ensureMounted() {
+      if (isMutating || !document.body) return;
+      isMutating = true;
+      try {
+        if (!document.body.contains(root)) {
+          document.body.appendChild(root);
+        }
+        attachSectionTriggers();
+      } finally {
+        isMutating = false;
+      }
+    }
+
+    function scheduleEnsureMounted() {
+      if (mountScheduled) return;
+      mountScheduled = true;
+      var run = function () {
+        mountScheduled = false;
+        ensureMounted();
+      };
+      if (typeof window.requestAnimationFrame === 'function') {
+        window.requestAnimationFrame(run);
+      } else {
+        setTimeout(run, 50);
+      }
+    }
+
+    function startObservers() {
+      if (!('MutationObserver' in window) || !document.body) return;
+      var bodyObs = new MutationObserver(function () {
+        if (isMutating) return;
+        if (!document.body.contains(root)) {
+          scheduleEnsureMounted();
+          return;
+        }
+        for (var i = 0; i < SECTION_TARGETS.length; i++) {
+          var el = document.getElementById(SECTION_TARGETS[i][0]);
+          if (el && !el.querySelector('.fcgc-rv-sec-bar')) {
+            scheduleEnsureMounted();
+            return;
+          }
+        }
+      });
+      bodyObs.observe(document.body, { childList: true, subtree: true });
+    }
+
+    var isStaticApply = path.indexOf('/apply') === 0;
+    if (isStaticApply) {
+      ensureMounted();
+      startObservers();
+    } else {
+      // Wait until React finishes hydrating on the main site so foreign nodes never trigger hydration recovery or get stripped.
+      var mountAfterHydration = function () {
+        setTimeout(function () {
+          ensureMounted();
+          startObservers();
+        }, 120);
+        setTimeout(ensureMounted, 600);
+        setTimeout(ensureMounted, 1600);
+      };
+      if (document.readyState === 'complete') {
+        mountAfterHydration();
+      } else {
+        window.addEventListener('load', mountAfterHydration, { once: true });
       }
     }
 

@@ -3,17 +3,18 @@
 
 .fcgc-rv-root {
   position: fixed;
-  right: 18px;
-  bottom: 18px;
+  top: 6px;
+  right: 14px;
+  bottom: auto;
   z-index: 99990;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   color: #16241d;
   line-height: 1.45;
 }
 
-/* Inside a full-height embedded iframe (e.g. foxchapelgolfclub.org/scholarships), anchor near the top so the button is immediately visible on load instead of buried at the bottom of the iframe. */
+/* Keep top-right anchor consistent both inside foxchapelgolfclub.org/scholarships and direct views so it stays visible immediately without covering navigation. */
 .fcgc-rv-root.fcgc-rv-in-frame {
-  top: 12px;
+  top: 6px;
   bottom: auto;
   right: 14px;
 }
@@ -45,20 +46,20 @@
 .fcgc-rv-pill {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
   background: transparent;
   color: #f8f5ec;
   border: none;
-  padding: 10px 15px;
-  font-size: 14px;
+  padding: 7px 13px;
+  font-size: 13px;
   font-weight: 600;
   letter-spacing: 0.01em;
   cursor: pointer;
 }
 
 .fcgc-rv-minimized .fcgc-rv-pill {
-  padding: 7px 12px;
-  font-size: 12.5px;
+  padding: 6px 11px;
+  font-size: 12px;
 }
 
 .fcgc-rv-pill:hover,
@@ -72,8 +73,8 @@
   color: #e6ddc8;
   border: none;
   border-left: 1px solid rgba(184, 152, 82, 0.4);
-  padding: 10px 12px;
-  font-size: 15px;
+  padding: 7px 10px;
+  font-size: 14px;
   font-weight: 700;
   line-height: 1;
   cursor: pointer;
@@ -118,8 +119,9 @@
 
 .fcgc-rv-drawer {
   position: fixed;
-  right: 18px;
-  bottom: 72px;
+  top: 48px;
+  right: 14px;
+  bottom: auto;
   width: min(410px, calc(100vw - 24px));
   max-height: min(82vh, 690px);
   display: flex;
@@ -133,7 +135,7 @@
 }
 
 .fcgc-rv-in-frame .fcgc-rv-drawer {
-  top: 62px;
+  top: 48px;
   bottom: auto;
   right: 14px;
 }
@@ -147,6 +149,8 @@
   max-height: none;
   margin: 10px 0 18px;
   z-index: 20;
+  color: #16241d;
+  text-align: left;
 }
 
 .fcgc-rv-drawer[hidden] {
@@ -154,29 +158,67 @@
 }
 
 .fcgc-rv-sec-bar {
-  margin: 4px 0 12px;
+  margin: 10px 0 14px;
 }
 
 .fcgc-rv-sec-btn {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  background: #f4efe2;
+  gap: 7px;
+  background: #f8f2e1;
   color: #143628;
-  border: 1px solid #b89852;
+  border: 1.5px solid #c5a14e;
   border-radius: 999px;
-  padding: 5px 12px;
+  padding: 6px 14px;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 600;
+  letter-spacing: 0.01em;
+  line-height: 1.2;
   cursor: pointer;
+  box-shadow: 0 2px 8px rgba(16, 47, 41, 0.08);
+  transition: background-color 0.14s ease, color 0.14s ease, transform 0.14s ease;
+}
+
+.fcgc-rv-sec-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: #b89038;
+  flex-shrink: 0;
 }
 
 .fcgc-rv-sec-btn:hover,
 .fcgc-rv-sec-btn:focus-visible {
   background: #143628;
   color: #f8f5ec;
+  border-color: #d7b76e;
+  transform: translateY(-1px);
   outline: none;
+}
+
+.fcgc-rv-sec-btn:hover .fcgc-rv-sec-dot,
+.fcgc-rv-sec-btn:focus-visible .fcgc-rv-sec-dot {
+  background: #e3c682;
+}
+
+.fcgc-rv-sec-bar-dark .fcgc-rv-sec-btn {
+  background: #f8f2e1;
+  color: #143628;
+  border: 1.5px solid #e0c170;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.24);
+}
+
+.fcgc-rv-sec-bar-dark .fcgc-rv-sec-btn:hover,
+.fcgc-rv-sec-bar-dark .fcgc-rv-sec-btn:focus-visible {
+  background: #e3c682;
+  color: #10241b;
+  border-color: #f8f2e1;
+}
+
+.fcgc-rv-sec-bar-dark .fcgc-rv-sec-btn:hover .fcgc-rv-sec-dot,
+.fcgc-rv-sec-bar-dark .fcgc-rv-sec-btn:focus-visible .fcgc-rv-sec-dot {
+  background: #143628;
 }
 
 .fcgc-rv-head {
