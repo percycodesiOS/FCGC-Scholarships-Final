@@ -260,3 +260,60 @@ header {
     padding: 16px;
   }
 }
+
+/* Dec 14, 2026 polish: self-hosted Libre Caslon Display (matches homepage with strict font-src 'self' CSP),
+   compact single-line hero heading, and club-gold link hover states. */
+@font-face {
+  font-family: 'Libre Caslon Display';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('libre-caslon-display.woff2') format('woff2');
+}
+header.site-hero {
+  padding-top: 26px;
+  padding-bottom: 34px;
+}
+.site-hero .eyebrow {
+  margin: 0 0 8px;
+  color: #dccaa6;
+}
+.site-hero h1 {
+  font-family: 'Libre Caslon Display', Georgia, serif;
+  font-weight: 400;
+  font-size: clamp(32px, 5.1vw, 58px);
+  line-height: 1.08;
+  letter-spacing: -0.6px;
+  margin: 0 0 12px;
+}
+.site-hero > p:not(.eyebrow):not(.deadline) {
+  margin: 0 0 14px;
+  font-size: 1.0625rem;
+  color: #e2ebe5;
+}
+h2,
+.ack-block h3,
+.fin-card-head h3,
+.finish-step-card h3 {
+  font-family: 'Libre Caslon Display', Georgia, serif;
+}
+a,
+.site-bar a,
+nav a {
+  transition: color 0.16s ease, background-color 0.16s ease, border-color 0.16s ease;
+}
+.site-bar a:hover,
+.site-bar a:focus-visible {
+  color: #e3c682;
+}
+main a:not(.button):hover,
+footer a:hover {
+  color: #8c6828;
+}
+nav a:hover {
+  background: #dce6e0;
+  color: #8c6828;
+}
+.cover-reader-bar a:hover {
+  color: #f5e1ab;
+}

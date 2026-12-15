@@ -1641,3 +1641,27 @@ dialog.v2-confirm-dialog::backdrop {
 .footer p { font-size: 12.5px; }
 .footer small { font-size: 12px; }
 .footer .registration { font-size: 12px; line-height: 1.55; }
+
+/* Subtle Fox Chapel club-gold hover accent on links across the site */
+.site-header nav a,
+.text-link,
+.questions a,
+.footer a,
+.application-download {
+  transition: color 0.16s ease, border-color 0.16s ease;
+}
+@media (hover: hover) {
+  .site-header nav a:not(.nav-apply):hover .nav-bold,
+  .site-header nav a.nav-apply:hover,
+  .text-link:hover,
+  .questions a:hover,
+  .footer a:hover {
+    color: #8c6828;
+  }
+  .site-header nav a.nav-apply:hover {
+    border-bottom-color: #8c6828;
+  }
+  .application-download:hover {
+    color: #e3c682;
+  }
+}
