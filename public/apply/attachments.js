@@ -774,7 +774,7 @@ function buildDocumentSlots(root) {
     const chips = makeElement('ul', { className: 'doc-chips', 'aria-label': `Files added for ${slot.label}`, hidden: true });
     const insideWrap = makeElement('label', { className: 'check doc-inside', hidden: true });
     const inside = makeElement('input', { type: 'checkbox', id: `docInside-${id}` });
-    insideWrap.append(inside, makeElement('span', {}, 'This is inside a file I already added'));
+    insideWrap.append(inside, makeElement('span', {}, 'Already included inside a combined PDF I uploaded above'));
     // A student who cannot provide the document opens this box and says why. The cover letter's rule is that a missing document
     // must be explained; the explanation prints in the application's Additional Information section.
     const explainToggle = makeElement('button', {

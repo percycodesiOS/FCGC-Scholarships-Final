@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>Fox Chapel Scholarship Application</title><link rel="stylesheet" href="style.css?v=20261214-4"><link rel="stylesheet" href="uploads.css?v=20261211-3"><link rel="stylesheet" href="/review-widget.css?v=20261214-1"><script defer src="pdf-lib.min.js"></script><script defer src="attachments.js?v=20261212-2"></script><script defer src="answers.js?v=20261214-2"></script><script defer src="pdf.js?v=20261211-3"></script><script defer src="app.js?v=20261214-3"></script><script defer src="/review-widget.js?v=20261214-1"></script></head>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>Fox Chapel Scholarship Application</title><link rel="stylesheet" href="style.css?v=20261214-4"><link rel="stylesheet" href="uploads.css?v=20261211-3"><link rel="stylesheet" href="/review-widget.css?v=20261214-1"><script defer src="pdf-lib.min.js"></script><script defer src="attachments.js?v=20261214-4"></script><script defer src="answers.js?v=20261214-4"></script><script defer src="pdf.js?v=20261211-3"></script><script defer src="app.js?v=20261214-4"></script><script defer src="/review-widget.js?v=20261214-4"></script></head>
 <body><div class="site-bar"><a href="/">← Scholarship Foundation</a></div>
 <header class="site-hero"><p class="eyebrow">SCHOLARSHIP FOUNDATION</p><h1>Your next chapter starts here.</h1><p><span data-year>2027</span> Scholarship Application</p><p class="deadline">Due <span data-deadline></span></p></header><main>
 <p id="loading" role="status">Loading the current application…</p><div id="applicationContent" hidden><section id="coverLetterGate" aria-labelledby="coverLetterTitle">
@@ -102,15 +102,15 @@ The official registration and financial information of the Fox Chapel Golf Club 
 </details>
 </div>
 </section>
-<nav aria-label="Application sections"><a href="#applicant">1 Applicant</a><a href="#family">2 Family</a><a href="#education">3 Education</a><a href="#financial">4 Financial</a><a href="#reference">5 Reference</a><a href="#essay">6 Essay & signatures</a></nav>
-<p class="required-note">Most questions need an answer. Some offer “Doesn't apply to me”: if one of those doesn't apply to you, choose it and say why. You can leave these blank: family information (Section 2), test scores, the post high school questions if you have not started college yet, confirmed grants and scholarships if none are confirmed yet, and anything marked (optional).</p>
-<form id="application" autocomplete="off" novalidate></form><p id="signatureStatus" role="status"></p>
+<nav aria-label="Application sections"><a href="#applicant">1 Applicant</a><a href="#family">2 Family</a><a href="#education">3 Education</a><a href="#financial">4 Financial</a><a href="#reference">5 Reference</a><a href="#essay">6 Essay &amp; notes</a></nav>
+<p class="required-note">Most questions need an answer. You can leave these blank if they do not apply to you: family information (Section 2), test scores, work / jobs, volunteer activities, the post high school questions if you have not started college yet, confirmed grants and scholarships if none are confirmed yet, and anything marked (optional).</p>
+<form id="application" autocomplete="off" novalidate></form>
 <section id="finish" class="finish">
-<h2>Final Steps: Uploads, Review &amp; Submit</h2>
+<h2>Final Steps: Uploads, Review, Sign &amp; Submit</h2>
 <p class="fin-intro">This application will be submitted to the committee in a consistent, organized order for review, starting with the <strong>Applicant Photo</strong>, followed by the cover letter and the application, and ending with supporting documents.</p>
 
 <div class="finish-step-card photo-upload" id="uploadPhoto">
-<span class="fin-step">Step 1 of 3</span>
+<span class="fin-step">Step 1 of 4</span>
 <h3>Upload your applicant photo</h3>
 <div class="photo-guide-row">
 <div class="photo-guide-copy">
@@ -137,7 +137,7 @@ The official registration and financial information of the Fox Chapel Golf Club 
 </div>
 
 <div class="finish-step-card" id="uploadDocuments" tabindex="-1" role="group" aria-labelledby="uploadDocumentsTitle" aria-describedby="packetLimitError">
-<span class="fin-step">Step 2 of 3</span>
+<span class="fin-step">Step 2 of 4</span>
 <h3 id="uploadDocumentsTitle">Upload your supporting documents</h3>
 <p class="hint">Upload each required document below (PDF, JPG or PNG; up to 8 files, 5 MB each, 15 MB total). Every file is added at the back of your application packet.</p>
 <p id="packetLimitError" class="field-error packet-limit-error" hidden></p>
@@ -145,10 +145,10 @@ The official registration and financial information of the Fox Chapel Golf Club 
 <p class="hint">For a certificate-signed PDF, upload a flat printable copy and retain the signed original.</p>
 </div>
 
-<div class="finish-step-card finish-submit-card">
-<span class="fin-step">Step 3 of 3</span>
-<h3>Review, Keep a Copy &amp; Submit</h3>
-<p class="hint">Preview your complete assembled packet (photo, cover letter, answers, totals, signatures, and supporting documents) before submitting. You can return to make edits or download a PDF copy for your records.</p>
+<div class="finish-step-card" id="reviewPacketStep">
+<span class="fin-step">Step 3 of 4</span>
+<h3>Review Your Complete Packet &amp; Keep a Copy</h3>
+<p class="hint">Preview your complete assembled packet (photo, cover letter, answers, totals, and supporting documents) <strong>before signing</strong> so you can make any edits without having to re-sign. You can also download a PDF copy for your records at any time.</p>
 <div id="formCompleteness" class="completeness" hidden><p id="completenessTitle" class="completeness-title" aria-live="polite"></p><p id="completenessList" class="completeness-list"></p><button id="fixMyForm" type="button" class="secondary fix-my-form">Fix my form</button></div>
 <div class="tools finish-review-tools">
 <button id="reviewApplication" type="button" class="primary">Review complete packet</button>
@@ -157,7 +157,15 @@ The official registration and financial information of the Fox Chapel Golf Club 
 <p id="reviewStatus" role="status" aria-live="polite" class="hint"></p>
 <p id="downloadStatus" role="status" class="hint"></p>
 <div id="downloadReady" hidden><a id="openPdf" target="_blank" rel="noopener">Open / save your completed PDF</a><button id="sharePdf" type="button" hidden>Share PDF</button></div>
+</div>
 
+<div class="finish-step-card finish-submit-card" id="signAndSubmitStep">
+<span class="fin-step">Step 4 of 4</span>
+<h3>Sign &amp; Submit Your Application</h3>
+<p class="hint">Once everything looks right in your packet preview above, add your electronic signature below and submit your final application.</p>
+<div class="signature-grid"><div><h3>Student Signature</h3><div id="studentSignaturePreview" class="signature-preview">Not signed yet</div><button type="button" data-sign="student" aria-label="Sign application as the student">Sign application</button><button type="button" class="text-button" data-remove-sign="student" aria-label="Remove signature of the student" hidden>Remove signature</button></div><div><h3>Parent or Guardian Signature</h3><div id="parentSignaturePreview" class="signature-preview">Not signed yet</div><button type="button" data-sign="parent" aria-label="Sign application as the parent or guardian">Sign application</button><button type="button" class="text-button" data-remove-sign="parent" aria-label="Remove signature of the parent or guardian" hidden>Remove signature</button><p class="hint">If the student is under the age of 18.</p></div></div>
+<p id="signatureStatus" role="status" class="hint"></p>
+<div class="submission-notice"><p class="delivery">Complete and submit your application on this website. Keep the completed PDF for your records.</p><p><strong>Deadline: <span data-deadline></span></strong></p><p>Disclaimer: This scholarship is not an employee bonus. Applying does not guarantee an interview or a scholarship.</p></div>
 <div class="submit-divider"></div>
 <p id="reviewIdentity" class="review-identity"></p>
 <div class="confirm-email-box"><label for="confirmationEmail">Confirmation email for your submission receipt</label><input id="confirmationEmail" name="confirmation_email" type="email" maxlength="240" autocomplete="email" autocorrect="off" autocapitalize="none" spellcheck="false" placeholder="you@example.com" aria-describedby="confirmationEmailHint"><p id="confirmationEmailHint" class="hint">We automatically copy your Section 1 email here, or you can enter another address where you want your confirmation receipt sent after submitting.</p></div>

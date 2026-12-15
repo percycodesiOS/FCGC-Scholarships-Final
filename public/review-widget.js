@@ -53,8 +53,8 @@
     'Section 3: Education & Activities',
     'Section 4: Financial Information',
     'Section 5: Reference',
-    'Section 6: Essay & Signatures',
-    'Final Steps: Uploads, Review & Submit',
+    'Section 6: Personal Essay & Notes',
+    'Final Steps: Uploads, Review, Sign & Submit',
     'Interview Scoring Portal (/score)',
     'General / Overall Website'
   ];
@@ -70,8 +70,8 @@
     ['education', 'Section 3: Education & Activities'],
     ['financial', 'Section 4: Financial Information'],
     ['reference', 'Section 5: Reference'],
-    ['essay', 'Section 6: Essay & Signatures'],
-    ['finish', 'Final Steps: Uploads, Review & Submit']
+    ['essay', 'Section 6: Personal Essay & Notes'],
+    ['finish', 'Final Steps: Uploads, Review, Sign & Submit']
   ];
 
   function detectCurrentSection() {
@@ -87,8 +87,8 @@
       return 'Cover Letter & Acknowledgments';
     }
     var anchors = [
-      ['finish', 'Final Steps: Uploads, Review & Submit'],
-      ['essay', 'Section 6: Essay & Signatures'],
+      ['finish', 'Final Steps: Uploads, Review, Sign & Submit'],
+      ['essay', 'Section 6: Personal Essay & Notes'],
       ['reference', 'Section 5: Reference'],
       ['financial', 'Section 4: Financial Information'],
       ['education', 'Section 3: Education & Activities'],
