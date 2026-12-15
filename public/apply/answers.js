@@ -91,7 +91,7 @@ const AREAS=[
  A('no_fafsa_explanation',4,'FAFSA explanation',{when:d=>d.fafsa_submitted==='No'}),
  A('school_aid_applied',4,'School aid question',{kind:'radio'}),
  A('school_aid_explanation',4,'School aid explanation',{when:d=>d.school_aid_applied==='No'}),
- A('gift_aid',4,'Confirmed grants and scholarships',{na:true,kind:'aid',fields:AID_FIELDS,printField:'aid_1_name'}),
+ A('gift_aid',4,'Confirmed grants and scholarships',{optional:true,kind:'aid',fields:AID_FIELDS,printField:'aid_1_name'}),
  A('reference_name',5,'Reference name'),
  A('reference_relationship',5,'Reference relationship')
 ];
