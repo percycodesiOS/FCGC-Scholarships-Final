@@ -344,3 +344,82 @@ nav a:hover {
   font-size: 0.9375rem;
   color: #2b4238;
 }
+
+/* Dec 14, 2026: Larger, high-contrast Final Steps (Step 1/2/3 of 3) + subtle portrait framing example */
+.finish-step-card .fin-step {
+  font-size: 0.9375rem;
+  font-weight: 750;
+  color: #5c4312;
+  margin-bottom: 6px;
+}
+.finish-step-card h3 {
+  font-family: 'Libre Caslon Display', Georgia, serif;
+  font-size: 1.625rem;
+  font-weight: 600;
+  color: #0f2e26;
+  margin: 0 0 10px;
+}
+.finish-step-card .photo-instruction {
+  font-size: 1rem;
+  line-height: 1.55;
+  color: #1e352d;
+}
+.finish-step-card .hint {
+  font-size: 0.9375rem;
+  line-height: 1.52;
+  color: #2b4238;
+}
+.photo-guide-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+}
+.photo-guide-copy {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+.photo-example-card {
+  flex: 0 0 auto;
+  margin: 0;
+  padding: 8px;
+  background: #fff;
+  border: 1px solid #cfd9d2;
+  border-radius: 8px;
+  text-align: center;
+  width: 106px;
+}
+.photo-example-card svg {
+  display: block;
+  width: 88px;
+  height: 110px;
+  margin: 0 auto;
+}
+.photo-example-card figcaption {
+  margin-top: 6px;
+  font-size: 11.5px;
+  line-height: 1.3;
+  font-weight: 600;
+  color: #354c44;
+}
+@media (max-width: 600px) {
+  .photo-guide-row {
+    flex-direction: column;
+    gap: 12px;
+  }
+  .photo-example-card {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: auto;
+    text-align: left;
+  }
+  .photo-example-card svg {
+    width: 60px;
+    height: 75px;
+    margin: 0;
+  }
+  .photo-example-card figcaption {
+    margin-top: 0;
+  }
+}
