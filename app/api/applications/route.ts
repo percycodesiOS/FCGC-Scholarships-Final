@@ -1,6 +1,7 @@
 import { env } from 'cloudflare:workers';
 import { sameOrigin, editorUser } from '../../../lib/auth';
 import { readContent } from '../../../lib/store';
+import { upsertSubmittedApplicantToScoreBoard } from '../../../lib/score-store';
 import { mailStatus, sendApplication } from '../../../lib/mail';
 import {
   allowSubmission,
@@ -205,6 +206,28 @@ export async function POST(request: Request) {
     receipt.status = 'accepted';
     receipt.confirmationAccepted = result.confirmationAccepted;
     await env.BUCKET.put(receiptPath, JSON.stringify(receipt));
+
+    // Automatic check-and-balance: add ONLY the non-packet scoring sheet profile columns
+    // into the encrypted /score roster so every submitted applicant is accounted for.
+    // Never blocks or fails email delivery if the roster is momentarily busy.
+    try {
+      await upsertSubmittedApplicantToScoreBoard({
+        reference: id,
+        name,
+        fafsaScore: value('scoreFafsa'),
+        highSchool: value('scoreHighSchool'),
+        hsGraduation: value('scoreHsGrad'),
+        testScores: value('scoreTests'),
+        gpaHs: value('scoreGpaHs'),
+        college: value('scoreCollege'),
+        gpaCollege: value('scoreGpaCollege'),
+        careerChoice: value('scoreCareer'),
+        clubRole: value('scoreClubRole'),
+      });
+    } catch {
+      // Non-fatal: Outlook delivery and Delivery Ledger receipt already succeeded.
+    }
+
     return Response.json(
       { reference: id, accepted: true, confirmationAccepted: result.confirmationAccepted },
       { headers },

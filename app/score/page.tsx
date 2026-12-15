@@ -1,8 +1,8 @@
 import ScoreBoard from './ScoreBoard';
 
 export const metadata = {
-  title: 'FCGC Committee Interview Scoring Portal (Preview)',
-  description: 'Interactive committee interview scoring and ranking prototype for the Fox Chapel Golf Club Scholarship Foundation.',
+  title: 'FCGC Scholarship Applicants Scoring Portal',
+  description: 'Secure encrypted committee applicant scoring sheet and ranking portal for the Fox Chapel Golf Club Scholarship Foundation.',
   robots: { index: false, follow: false },
 };
 

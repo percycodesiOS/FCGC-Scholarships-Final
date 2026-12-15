@@ -378,3 +378,61 @@ test('editorUser ignores forged ChatGPT identity headers on the Worker host and 
     delete globalThis.__fcgcTestDev;
   }
 });
+
+test('Score portal session cookies are HMAC-signed, expire cleanly, and stay domain-separated from /manage admin sessions', async () => {
+  const sec = await loadSecurityModule();
+  const scoreToken = await sec.signScoreSession({
+    seatId: 'seat-kenny',
+    name: 'Kenny Macek',
+    email: 'kmacek715@gmail.com',
+    role: 'chair',
+  });
+  const verified = await sec.verifyScoreSession(scoreToken);
+  assert.ok(verified);
+  assert.equal(verified.seatId, 'seat-kenny');
+  assert.equal(verified.role, 'chair');
+
+  assert.equal(await sec.verifyAdminSession(scoreToken), null);
+  const adminToken = await sec.signAdminSession('jmacek@foxchapelgolfclub.com', 'Janet Macek');
+  assert.equal(await sec.verifyScoreSession(adminToken), null);
+
+  const tampered = scoreToken.slice(0, -1) + (scoreToken.endsWith('a') ? 'b' : 'a');
+  assert.equal(await sec.verifyScoreSession(tampered), null);
+  const expired = await sec.signScoreSession(
+    { seatId: 'seat-kenny', name: 'Kenny Macek', email: 'kmacek715@gmail.com', role: 'chair' },
+    -5000,
+  );
+  assert.equal(await sec.verifyScoreSession(expired), null);
+});
+
+test('PBKDF2-SHA256 committee passcode hashing verifies matching codes and rejects wrong codes or salts', async () => {
+  const sec = await loadSecurityModule();
+  const salt1 = sec.randomHex(16);
+  const salt2 = sec.randomHex(16);
+  const hash = await sec.hashPasscode('FCGC-SCORE27', salt1);
+  assert.match(hash, /^[a-f0-9]{64}$/);
+  assert.equal(await sec.verifyPasscode('FCGC-SCORE27', salt1, hash), true);
+  assert.equal(await sec.verifyPasscode('WRONG-CODE', salt1, hash), false);
+  assert.equal(await sec.verifyPasscode('FCGC-SCORE27', salt2, hash), false);
+});
+
+test('Fetch Metadata strictly blocks cross-site GET/POST requests to /api/score and /api/score/auth', async () => {
+  const sec = await loadSecurityModule();
+  for (const [method, pathUrl] of [
+    ['GET', 'https://example.test/api/score'],
+    ['POST', 'https://example.test/api/score'],
+    ['GET', 'https://example.test/api/score/auth'],
+    ['POST', 'https://example.test/api/score/auth'],
+  ]) {
+    const req = new Request(pathUrl, {
+      method,
+      headers: {
+        Origin: 'https://evil.example',
+        'Sec-Fetch-Site': 'cross-site',
+        'Sec-Fetch-Mode': 'cors',
+        'Sec-Fetch-Dest': 'empty',
+      },
+    });
+    assert.equal(sec.checkFetchMetadata(req)?.status, 403, `${method} ${pathUrl} must be blocked cross-site`);
+  }
+});

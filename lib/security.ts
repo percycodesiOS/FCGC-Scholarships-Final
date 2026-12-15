@@ -38,7 +38,7 @@ async function importHkdfBaseKey(): Promise<CryptoKey> {
 
 const HKDF_SALT = encoder.encode('fcgc-scholarships-v2-salt');
 
-export async function deriveAesGcmKey(purpose: 'mail-storage' | 'oauth-state'): Promise<CryptoKey> {
+export async function deriveAesGcmKey(purpose: 'mail-storage' | 'oauth-state' | 'score-storage'): Promise<CryptoKey> {
   const baseKey = await importHkdfBaseKey();
   return crypto.subtle.deriveKey(
     { name: 'HKDF', hash: 'SHA-256', salt: HKDF_SALT, info: encoder.encode(`fcgc:${purpose}:v2`) },
@@ -55,7 +55,7 @@ export async function legacyV1AesGcmKey(): Promise<CryptoKey> {
 }
 
 export async function deriveHmacKey(
-  purpose: 'submission-token' | 'rate-limit' | 'recipient-limit' | 'admin-session',
+  purpose: 'submission-token' | 'rate-limit' | 'recipient-limit' | 'admin-session' | 'score-session',
 ): Promise<CryptoKey> {
   const baseKey = await importHkdfBaseKey();
   return crypto.subtle.deriveKey(
@@ -74,8 +74,120 @@ export type AdminSessionPayload = {
   exp: number;
 };
 
-function hexEncode(buffer: ArrayBuffer): string {
-  return [...new Uint8Array(buffer)].map((x) => x.toString(16).padStart(2, '0')).join('');
+export type ScoreSessionPayload = {
+  seatId: string;
+  name: string;
+  email: string;
+  role: 'chair' | 'member';
+  exp: number;
+};
+
+function hexEncode(buffer: ArrayBuffer | Uint8Array): string {
+  const bytes = buffer instanceof Uint8Array ? buffer : new Uint8Array(buffer);
+  return [...bytes].map((x) => x.toString(16).padStart(2, '0')).join('');
+}
+
+function hexDecode(hex: string): Uint8Array {
+  const clean = hex.trim().toLowerCase();
+  if (!clean || clean.length % 2 !== 0 || !/^[a-f0-9]+$/.test(clean)) {
+    throw new Error('Invalid hex input.');
+  }
+  const out = new Uint8Array(clean.length / 2);
+  for (let i = 0; i < out.length; i++) {
+    out[i] = parseInt(clean.slice(i * 2, i * 2 + 2), 16);
+  }
+  return out;
+}
+
+export function randomHex(byteLength = 16): string {
+  return hexEncode(crypto.getRandomValues(new Uint8Array(byteLength)));
+}
+
+export async function hashPasscode(passcode: string, saltHex: string): Promise<string> {
+  const normalized = passcode.trim();
+  const baseKey = await crypto.subtle.importKey('raw', encoder.encode(normalized), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits(
+    {
+      name: 'PBKDF2',
+      hash: 'SHA-256',
+      salt: hexDecode(saltHex) as BufferSource,
+      iterations: 100_000,
+    },
+    baseKey,
+    256,
+  );
+  return hexEncode(bits);
+}
+
+export async function verifyPasscode(passcode: string, saltHex: string, expectedHex: string): Promise<boolean> {
+  if (!passcode || !saltHex || !expectedHex) return false;
+  try {
+    const computed = await hashPasscode(passcode, saltHex);
+    return timingSafeEqualString(computed, expectedHex.trim().toLowerCase());
+  } catch {
+    return false;
+  }
+}
+
+export async function signScoreSession(
+  input: { seatId: string; name: string; email: string; role: 'chair' | 'member' },
+  ttlMs = 12 * 60 * 60 * 1000,
+): Promise<string> {
+  const payload: ScoreSessionPayload = {
+    seatId: input.seatId.trim(),
+    name: input.name.trim(),
+    email: input.email.trim().toLowerCase(),
+    role: input.role === 'chair' ? 'chair' : 'member',
+    exp: Date.now() + ttlMs,
+  };
+  const encoded = base64Encode(encoder.encode(JSON.stringify(payload)))
+    .replaceAll('+', '-')
+    .replaceAll('/', '_')
+    .replaceAll('=', '');
+  const sig = hexEncode(
+    await crypto.subtle.sign('HMAC', await deriveHmacKey('score-session'), encoder.encode(encoded)),
+  );
+  return `${encoded}.${sig}`;
+}
+
+export async function verifyScoreSession(token: string | null | undefined): Promise<ScoreSessionPayload | null> {
+  if (!token) return null;
+  const parts = token.split('.');
+  if (parts.length !== 2 || !/^[a-f0-9]{64}$/.test(parts[1])) return null;
+  const signature = Uint8Array.from(parts[1].match(/../g)!, (x) => parseInt(x, 16));
+  const ok = await crypto.subtle.verify(
+    'HMAC',
+    await deriveHmacKey('score-session'),
+    signature,
+    encoder.encode(parts[0]),
+  );
+  if (!ok) return null;
+  try {
+    const padded = parts[0].replaceAll('-', '+').replaceAll('_', '/') + '='.repeat((4 - (parts[0].length % 4)) % 4);
+    const parsed = JSON.parse(new TextDecoder().decode(base64Decode(padded))) as Partial<ScoreSessionPayload>;
+    if (
+      typeof parsed.seatId !== 'string' ||
+      !parsed.seatId ||
+      typeof parsed.name !== 'string' ||
+      !parsed.name ||
+      typeof parsed.email !== 'string' ||
+      !parsed.email ||
+      (parsed.role !== 'chair' && parsed.role !== 'member') ||
+      typeof parsed.exp !== 'number' ||
+      parsed.exp <= Date.now()
+    ) {
+      return null;
+    }
+    return {
+      seatId: parsed.seatId,
+      name: parsed.name,
+      email: parsed.email.trim().toLowerCase(),
+      role: parsed.role,
+      exp: parsed.exp,
+    };
+  } catch {
+    return null;
+  }
 }
 
 export async function signAdminSession(email: string, displayName: string, ttlMs = 12 * 60 * 60 * 1000): Promise<string> {
