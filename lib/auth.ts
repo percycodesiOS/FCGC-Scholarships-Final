@@ -6,6 +6,9 @@ import { verifyAdminSession } from './security';
 
 const BASE_EDITORS = [
   'jmacek@foxchapelgolfclub.com',
+  'jmacek@fcgcpitt.onmicrosoft.com',
+  'janet.macek@fcgcpitt.onmicrosoft.com',
+  'scholarshipfoundation@foxchapelgolfclub.com',
   'jmacek3@gmail.com',
   'kmacek715@gmail.com',
 ];

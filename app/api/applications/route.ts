@@ -215,10 +215,13 @@ export async function POST(request: Request) {
       await env.BUCKET?.put(receiptPath, JSON.stringify(receipt));
     }
     const reference = receiptPath.split('/').pop();
-    const message =
+    const rawMessage =
       error instanceof Error
         ? error.message
         : 'Submission did not complete. Your answers remain on your device.';
+    const message = /Reconnect Microsoft mailbox|client secret/i.test(rawMessage)
+      ? 'Online delivery is temporarily paused while the Foundation reconnects its mailbox. Your answers are still safe here; click Download PDF copy above and contact the Foundation.'
+      : rawMessage;
     return Response.json(
       {
         error: receipt

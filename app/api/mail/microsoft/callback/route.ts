@@ -62,7 +62,13 @@ export async function GET(request: Request) {
         state,
         url.origin,
       );
-      if (!isAuthorizedEditorEmail(profile.email)) {
+      const matchedEmail = isAuthorizedEditorEmail(profile.email)
+        ? profile.email
+        : profile.upn && isAuthorizedEditorEmail(profile.upn)
+          ? profile.upn
+          : null;
+      if (!matchedEmail) {
+        console.warn('[admin-login] unauthorized account:', profile.email, profile.upn || '');
         return new Response(null, {
           status: 303,
           headers: {
@@ -72,7 +78,7 @@ export async function GET(request: Request) {
           },
         });
       }
-      const sessionToken = await signAdminSession(profile.email, profile.displayName);
+      const sessionToken = await signAdminSession(matchedEmail, profile.displayName);
       const adminCookieName = isHttps ? ADMIN_COOKIE_SECURE : ADMIN_COOKIE_DEV;
       const headers = new Headers({
         Location: '/manage',
@@ -84,11 +90,14 @@ export async function GET(request: Request) {
         `${adminCookieName}=${sessionToken}; HttpOnly${secureFlag}; SameSite=Lax; Path=/; Max-Age=43200`,
       );
       return new Response(null, { status: 303, headers });
-    } catch {
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'unknown';
+      console.error('[admin-login] failed:', msg);
+      const reason = msg.includes('client secret') ? 'invalid-client' : 'auth-failed';
       return new Response(null, {
         status: 303,
         headers: {
-          Location: '/manage?auth=auth-failed',
+          Location: '/manage?auth=' + encodeURIComponent(reason),
           'Cache-Control': 'no-store',
           'Set-Cookie': clearStateCookie,
         },

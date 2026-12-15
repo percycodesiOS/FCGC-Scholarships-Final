@@ -252,7 +252,7 @@ export async function completeMicrosoftAdminLogin(
   code: string,
   state: string,
   origin: string,
-): Promise<{ email: string; displayName: string }> {
+): Promise<{ email: string; upn: string; displayName: string }> {
   if (!/^[0-9a-f-]{36}$/i.test(state)) throw new Error('Invalid sign-in state.');
   const key = 'scholarship/private/oauth/' + state;
   const record = await readPrivate<{
@@ -283,15 +283,19 @@ export async function completeMicrosoftAdminLogin(
     'https://graph.microsoft.com/v1.0/me?$select=mail,userPrincipalName,displayName',
     { headers: { Authorization: 'Bearer ' + token.access_token } },
   );
-  if (!response.ok) throw new Error('Microsoft account identity could not be verified.');
+  if (!response.ok) {
+    throw new Error(`Microsoft account identity could not be verified (Graph HTTP ${response.status}).`);
+  }
   const profile = (await response.json()) as {
     mail?: string;
     userPrincipalName?: string;
     displayName?: string;
   };
-  const email = (profile.mail || profile.userPrincipalName || '').trim().toLowerCase();
+  const mail = (profile.mail || '').trim().toLowerCase();
+  const upn = (profile.userPrincipalName || '').trim().toLowerCase();
+  const email = mail || upn;
   if (!email) throw new Error('Microsoft did not return an email address for this account.');
-  return { email, displayName: (profile.displayName || email).trim() };
+  return { email, upn, displayName: (profile.displayName || email).trim() };
 }
 
 async function exchange(parameters: URLSearchParams) {
