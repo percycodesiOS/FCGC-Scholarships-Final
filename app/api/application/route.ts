@@ -1,4 +1,6 @@
 import { env } from 'cloudflare:workers';
+import { defaults } from '../../../lib/content';
+import { latestUpdatedIso } from '../../../lib/build-info';
 import { readContent } from '../../../lib/store';
 import { mailStatus } from '../../../lib/mail';
 import { makeToken } from '../../../lib/submission';
@@ -36,9 +38,12 @@ export async function GET() {
         ? 'mail-not-connected'
         : null;
 
+  const updatedAt = latestUpdatedIso(content.updatedAt, defaults.updatedAt) || content.updatedAt;
+
   return Response.json(
     {
       year: content.year,
+      updatedAt,
       deadline: content.deadline,
       deadlineIso: content.deadlineIso,
       autoCloseAtDeadline: content.autoCloseAtDeadline,

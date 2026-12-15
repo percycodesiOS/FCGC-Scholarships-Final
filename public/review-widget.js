@@ -11,7 +11,7 @@
   }
 
   var SESSION_KEY = 'fcgc_review_mode';
-  var DISMISSED_KEY = 'fcgc_review_dismissed';
+  var MINIMIZED_KEY = 'fcgc_review_minimized';
   var NAME_KEY = 'fcgc_review_name';
   var ROLE_KEY = 'fcgc_review_role';
   var NOTES_KEY = 'fcgc_review_session_notes';
@@ -21,25 +21,29 @@
   if (reviewParam === '0' || reviewParam === 'off') {
     try {
       sessionStorage.removeItem(SESSION_KEY);
-      sessionStorage.setItem(DISMISSED_KEY, '1');
     } catch (_) {}
-    return;
+    if (!DEFAULT_REVIEW_MODE) return;
   }
   if (reviewParam === '1' || reviewParam === 'true') {
     try {
-      sessionStorage.removeItem(DISMISSED_KEY);
       sessionStorage.setItem(SESSION_KEY, '1');
     } catch (_) {}
   }
 
   var active = false;
   try {
-    var dismissed = sessionStorage.getItem(DISMISSED_KEY) === '1';
-    active = (DEFAULT_REVIEW_MODE && !dismissed) || sessionStorage.getItem(SESSION_KEY) === '1';
+    active = DEFAULT_REVIEW_MODE || sessionStorage.getItem(SESSION_KEY) === '1';
   } catch (_) {
     active = DEFAULT_REVIEW_MODE || reviewParam === '1' || reviewParam === 'true';
   }
   if (!active) return;
+
+  var inFrame = false;
+  try {
+    inFrame = window.self !== window.top;
+  } catch (_) {
+    inFrame = true;
+  }
 
   var SECTION_OPTIONS = [
     'Home Page (Overview & Eligibility)',
@@ -53,6 +57,21 @@
     'Final Steps: Uploads, Review & Submit',
     'Interview Scoring Portal (/score)',
     'General / Overall Website'
+  ];
+
+  var SECTION_TARGETS = [
+    ['eligibility', 'Home Page (Overview & Eligibility)'],
+    ['begin', 'Home Page (Overview & Eligibility)'],
+    ['prepare', 'Home Page (Overview & Eligibility)'],
+    ['questions', 'Home Page (Overview & Eligibility)'],
+    ['coverLetterGate', 'Cover Letter & Acknowledgments'],
+    ['applicant', 'Section 1: Applicant Information'],
+    ['family', 'Section 2: Family Information'],
+    ['education', 'Section 3: Education & Activities'],
+    ['financial', 'Section 4: Financial Information'],
+    ['reference', 'Section 5: Reference'],
+    ['essay', 'Section 6: Essay & Signatures'],
+    ['finish', 'Final Steps: Uploads, Review & Submit']
   ];
 
   function detectCurrentSection() {
@@ -108,7 +127,6 @@
 
   function init() {
     if (!DEFAULT_REVIEW_MODE) {
-      // Keep review mode attached to the Apply button when triggered via ?review=1.
       var applyLinks = document.querySelectorAll('a[href="/apply/"], a[href="/apply"]');
       for (var i = 0; i < applyLinks.length; i++) {
         applyLinks[i].setAttribute('href', '/apply/?review=1');
@@ -116,9 +134,12 @@
     }
 
     var root = document.createElement('div');
-    root.className = 'fcgc-rv-root';
+    root.className = 'fcgc-rv-root' + (inFrame ? ' fcgc-rv-in-frame' : '');
     root.setAttribute('role', 'region');
     root.setAttribute('aria-label', 'Committee review feedback');
+
+    var pillWrap = document.createElement('div');
+    pillWrap.className = 'fcgc-rv-pill-wrap';
 
     var pill = document.createElement('button');
     pill.type = 'button';
@@ -130,6 +151,7 @@
     dot.setAttribute('aria-hidden', 'true');
 
     var pillLabel = document.createElement('span');
+    pillLabel.className = 'fcgc-rv-pill-label';
     pillLabel.textContent = 'Review Feedback';
 
     var badge = document.createElement('span');
@@ -139,6 +161,16 @@
     pill.appendChild(dot);
     pill.appendChild(pillLabel);
     pill.appendChild(badge);
+
+    var minBtn = document.createElement('button');
+    minBtn.type = 'button';
+    minBtn.className = 'fcgc-rv-min-toggle';
+    minBtn.setAttribute('aria-label', 'Minimize feedback button');
+    minBtn.title = 'Minimize feedback button';
+    minBtn.textContent = '–';
+
+    pillWrap.appendChild(pill);
+    pillWrap.appendChild(minBtn);
 
     var drawer = document.createElement('div');
     drawer.className = 'fcgc-rv-drawer';
@@ -163,8 +195,9 @@
     var closeBtn = document.createElement('button');
     closeBtn.type = 'button';
     closeBtn.className = 'fcgc-rv-close';
-    closeBtn.setAttribute('aria-label', 'Close review feedback drawer');
-    closeBtn.textContent = '×';
+    closeBtn.setAttribute('aria-label', 'Minimize review feedback drawer');
+    closeBtn.title = 'Minimize';
+    closeBtn.textContent = '–';
 
     head.appendChild(headText);
     head.appendChild(closeBtn);
@@ -270,13 +303,13 @@
     submitBtn.className = 'fcgc-rv-submit';
     submitBtn.textContent = 'Save note';
 
-    var exitBtn = document.createElement('button');
-    exitBtn.type = 'button';
-    exitBtn.className = 'fcgc-rv-exit';
-    exitBtn.textContent = 'Hide for this session';
+    var minimizeDrawerBtn = document.createElement('button');
+    minimizeDrawerBtn.type = 'button';
+    minimizeDrawerBtn.className = 'fcgc-rv-exit';
+    minimizeDrawerBtn.textContent = 'Minimize';
 
     actions.appendChild(submitBtn);
-    actions.appendChild(exitBtn);
+    actions.appendChild(minimizeDrawerBtn);
 
     var logWrap = document.createElement('div');
     logWrap.className = 'fcgc-rv-log';
@@ -298,15 +331,31 @@
 
     var foot = document.createElement('div');
     foot.className = 'fcgc-rv-foot';
-    foot.textContent = 'Submit as many individual notes as you like while clicking through the site.';
+    foot.textContent = 'Minimize anytime and tap the Feedback tab to reopen whenever you spot something.';
 
     drawer.appendChild(head);
     drawer.appendChild(form);
     drawer.appendChild(foot);
 
     root.appendChild(drawer);
-    root.appendChild(pill);
+    root.appendChild(pillWrap);
     document.body.appendChild(root);
+
+    var isMinimized = false;
+    try {
+      isMinimized = sessionStorage.getItem(MINIMIZED_KEY) === '1';
+    } catch (_) {}
+
+    function applyMinimized(flag) {
+      isMinimized = !!flag;
+      root.classList.toggle('fcgc-rv-minimized', isMinimized);
+      pillLabel.textContent = isMinimized ? 'Feedback' : 'Review Feedback';
+      minBtn.hidden = isMinimized;
+      try {
+        if (isMinimized) sessionStorage.setItem(MINIMIZED_KEY, '1');
+        else sessionStorage.removeItem(MINIMIZED_KEY);
+      } catch (_) {}
+    }
 
     function renderSessionNotes() {
       var notes = loadSessionNotes();
@@ -331,11 +380,25 @@
       }
     }
 
-    function openDrawer() {
-      sectionSelect.value = detectCurrentSection();
+    function openDrawer(forcedSection, anchorEl) {
+      applyMinimized(false);
+      sectionSelect.value = forcedSection || detectCurrentSection();
+      if (inFrame && anchorEl && anchorEl.parentNode) {
+        // Place drawer cleanly right after the section trigger inside tall embedded iframes so the reviewer never has to scroll away.
+        drawer.classList.add('fcgc-rv-inline-drawer');
+        anchorEl.parentNode.insertBefore(drawer, anchorEl.nextSibling);
+      } else {
+        drawer.classList.remove('fcgc-rv-inline-drawer');
+        if (drawer.parentNode !== root) {
+          root.insertBefore(drawer, pillWrap);
+        }
+      }
       drawer.hidden = false;
       pill.setAttribute('aria-expanded', 'true');
       statusEl.hidden = true;
+      if (inFrame) {
+        try { drawer.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (_) {}
+      }
       if (!nameInput.value.trim()) {
         nameInput.focus();
       } else {
@@ -343,31 +406,76 @@
       }
     }
 
-    function closeDrawer() {
+    function closeDrawer(alsoMinimize) {
       drawer.hidden = true;
+      drawer.classList.remove('fcgc-rv-inline-drawer');
+      if (drawer.parentNode !== root) {
+        root.insertBefore(drawer, pillWrap);
+      }
       pill.setAttribute('aria-expanded', 'false');
+      if (alsoMinimize) {
+        applyMinimized(true);
+      }
     }
 
     pill.addEventListener('click', function () {
       if (drawer.hidden) openDrawer();
-      else closeDrawer();
+      else closeDrawer(false);
     });
 
-    closeBtn.addEventListener('click', closeDrawer);
+    minBtn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      closeDrawer(true);
+    });
+
+    closeBtn.addEventListener('click', function () {
+      closeDrawer(true);
+    });
+
+    minimizeDrawerBtn.addEventListener('click', function () {
+      closeDrawer(true);
+    });
 
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape' && !drawer.hidden) {
-        closeDrawer();
+        closeDrawer(false);
       }
     });
 
-    exitBtn.addEventListener('click', function () {
-      try {
-        sessionStorage.removeItem(SESSION_KEY);
-        sessionStorage.setItem(DISMISSED_KEY, '1');
-      } catch (_) {}
-      root.remove();
-    });
+    // Attach subtle per-section "Leave feedback" triggers so reviewers inside a tall embedded iframe never lose access mid-page.
+    function attachSectionTriggers() {
+      if (!inFrame) return;
+      for (var i = 0; i < SECTION_TARGETS.length; i++) {
+        var secId = SECTION_TARGETS[i][0];
+        var secLabel = SECTION_TARGETS[i][1];
+        var container = document.getElementById(secId);
+        if (!container || container.querySelector('.fcgc-rv-sec-bar')) continue;
+        var heading = container.querySelector('h2');
+        if (!heading) continue;
+        var bar = document.createElement('div');
+        bar.className = 'fcgc-rv-sec-bar';
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'fcgc-rv-sec-btn';
+        btn.textContent = 'Leave feedback on this section';
+        (function (label, barEl) {
+          btn.addEventListener('click', function () {
+            openDrawer(label, barEl);
+          });
+        })(secLabel, bar);
+        bar.appendChild(btn);
+        heading.insertAdjacentElement('afterend', bar);
+      }
+    }
+
+    if (inFrame) {
+      attachSectionTriggers();
+      var appForm = document.getElementById('application');
+      if (appForm && 'MutationObserver' in window) {
+        var obs = new MutationObserver(attachSectionTriggers);
+        obs.observe(appForm, { childList: true });
+      }
+    }
 
     form.addEventListener('submit', function (e) {
       e.preventDefault();
@@ -441,6 +549,7 @@
         });
     });
 
+    applyMinimized(isMinimized);
     renderSessionNotes();
   }
 

@@ -1619,3 +1619,25 @@ dialog.v2-confirm-dialog::backdrop {
     grid-template-columns: 1fr;
   }
 }
+
+/* Editorial Readability Lift (Dec 14, 2026): comfortable 100%-zoom body/list/footer legibility while keeping sleek proportions */
+.hero-intro { font-size: 17.5px; line-height: 1.72; }
+.deadline-bar > p { font-size: 14px; line-height: 1.55; }
+.eligibility > div > p { font-size: 16px; line-height: 1.68; }
+.foundation-mission { font-size: 17px; line-height: 1.6; }
+.eligibility-list li { font-size: 15.5px; line-height: 1.6; }
+.application-band .eyebrow { font-size: 12px; }
+.application-band p { font-size: 15.5px; line-height: 1.65; }
+.application-band .application-support { font-size: 14px; line-height: 1.65; }
+.privacy-note { font-size: 13.5px !important; line-height: 1.55; }
+.step-label { font-size: 12px; }
+.process-intro p { font-size: 15px; line-height: 1.65; }
+.requirements li { font-size: 15.5px; line-height: 1.6; }
+.finish-grid p { font-size: 15.5px; line-height: 1.65; }
+.questions p { font-size: 15.5px; line-height: 1.62; }
+.questions a { font-size: 17.5px; }
+.fine, .questions .fine { font-size: 13.5px; line-height: 1.58; }
+.footer { font-size: 13px; }
+.footer p { font-size: 12.5px; }
+.footer small { font-size: 12px; }
+.footer .registration { font-size: 12px; line-height: 1.55; }

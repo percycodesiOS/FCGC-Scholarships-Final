@@ -1,4 +1,5 @@
 import { defaults, type Content } from '../lib/content';
+import { latestUpdatedIso } from '../lib/build-info';
 import { deadlineBandText, isDeadlinePassed } from '../lib/deadline';
 
 // Homepage section links. Each carries an aria-hidden bold copy that globals.css shows on hover or keyboard
@@ -31,10 +32,8 @@ export default function Scholarship({
       ? addressLines.slice(1).join(' · ')
       : addressLines[0] || '426 Fox Chapel Road · Pittsburgh, PA 15238';
 
-  const savedMs = d.updatedAt ? Date.parse(d.updatedAt) : NaN;
-  const siteMs = defaults.updatedAt ? Date.parse(defaults.updatedAt) : NaN;
-  const latestUpdatedMs = Math.max(Number.isFinite(savedMs) ? savedMs : 0, Number.isFinite(siteMs) ? siteMs : 0);
-  const effectiveUpdatedAt = latestUpdatedMs > 0 ? new Date(latestUpdatedMs) : null;
+  const latestIso = latestUpdatedIso(d.updatedAt, defaults.updatedAt);
+  const effectiveUpdatedAt = latestIso ? new Date(latestIso) : null;
 
   return (
     <div className="site-shell">
@@ -55,8 +54,8 @@ export default function Scholarship({
               </span>
             </a>
           ))}
-          <a className="nav-apply" href="#begin">
-            Application guide ↗
+          <a className="nav-apply" href="/apply/">
+            {closed ? 'View Application ↗' : 'Begin Application ↗'}
           </a>
         </nav>
       </header>

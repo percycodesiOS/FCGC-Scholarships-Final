@@ -4,8 +4,8 @@ export default function RootLayout({children}:{children:React.ReactNode}) {
   return (
     <html lang="en">
       <head>
-        <link rel="stylesheet" href="/review-widget.css?v=20261212-1" />
-        <script defer src="/review-widget.js?v=20261212-2" />
+        <link rel="stylesheet" href="/review-widget.css?v=20261214-1" />
+        <script defer src="/review-widget.js?v=20261214-1" />
       </head>
       <body>{children}</body>
     </html>
